@@ -251,11 +251,10 @@ Min SDK: 26 (Android 8.0+). Target SDK: 34.
 
 ## License
 
-This project is licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](LICENSE),
-the same license as the [PulseLoop iOS app](https://github.com/saksham2001/PulseLoopiOS) it is ported from.
-
-You're free to share and adapt the work, including commercially, **as long as
-you give appropriate credit**. Please attribute:
+This project was originally forked from the PulseLoop Android repository which is licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](LICENSE),
+the same license as the [PulseLoop iOS app](https://github.com/saksham2001/PulseLoopiOS) it is ported from. This project has left the fork network as we intend to make substantial changes.
+Should you wish to share and adapt this work, including commercially, 
+you must give appropriate credit to the original PulseLoop project. Please attribute:
 
 > PulseLoop Android — <https://github.com/foureight84/PulseLoopAndroid>, ported from
 > PulseLoop by Saksham Bhutani — <https://github.com/saksham2001/PulseLoopiOS>
