@@ -132,7 +132,7 @@ Ordered roughly by value-for-effort. Status: ☐ open · ☑ done.
 | ☑ | #61c | 07-08 | **Coach notification improvements** (`CoachNotificationService` +73, `NotificationsSettingsView` +39, prompt/orchestrator/settings) | **ADAPT** | M | `ce15582` — `DeviceEntity.lastFullSyncAt` (`MIGRATION_8_9`, v8→v9) stamped on `SyncProgress("done")`; `NotificationContextBuilder` staleness gate switched to it; `CoachNotificationWorker.ensureFreshData` (bounded 15s connect+wait, reuses `RingSyncWorker`'s pattern) before context build. Migration runtime-verified on a real v8→v9 upgrade; BLE path not exercised (no hardware) |
 | ☑ | #61d | 07-08 | **Workout-history day grouping** (TODAY/YESTERDAY/date headers in the history sheet) | **PORT** | S | `9c7fecb` — grouped `WorkoutHistoryDialog` by `LocalDate`. (Card style polish is iOS-specific `activityValueStyle`; N/A) |
 | ☑ | #61e | 07-08 | **Sleep-page coach card → bottom** | **ALREADY-HAVE** | S | Android `SleepScreen` already renders the coach card at the bottom of both Day and aggregate views (hero opens, coach closes) — no change needed |
-| ☑ | #61f | 07-08 | **Sync-event plumbing + misc bugfixes** (`PulseEventBus`/`RingEventBridge`/`RingSyncCoordinator`/`ActivityMigrations` + `SleepInsights`/`TodayTiles`/`ActivityRings`/`RingProtocol` fixes) | **RESOLVED** | M | no standalone work — the 2 worth-porting survivors (`lastFullSyncAt` + an await-completion primitive) both landed inside #61c (`ce15582`) |
+| ☑ | #61f | 07-08 | **Sync-event plumbing + misc bugfixes** (`AnnuliteEventBus`/`RingEventBridge`/`RingSyncCoordinator`/`ActivityMigrations` + `SleepInsights`/`TodayTiles`/`ActivityRings`/`RingProtocol` fixes) | **RESOLVED** | M | no standalone work — the 2 worth-porting survivors (`lastFullSyncAt` + an await-completion primitive) both landed inside #61c (`ce15582`) |
 | ☑ | [#63](https://github.com/saksham2001/PulseLoopiOS/pull/63) `748e79f` | 07-08 | Label jring HR capability as "HR" | **PORT** | S | `be74a19` |
 | ☑ | [#42](https://github.com/saksham2001/PulseLoopiOS/pull/42) `9633fe3` | 07-08 | Coach summary owns top card, no Today duplicate | **PARTIAL** | S | `3e14fef` |
 | ☑ | [#74](https://github.com/saksham2001/PulseLoopiOS/pull/74) `ea3e22d` | 07-10 | Move Measurement Frequency into General → Physiology | **ADAPT** | S | `368a3f2` |
@@ -145,11 +145,11 @@ Ordered roughly by value-for-effort. Status: ☐ open · ☑ done.
 | ☑ | [#85](https://github.com/saksham2001/PulseLoopiOS/pull/85) `9093e9b` | 07-15 | Multi-session sleep days in demo seed | **PORT-with-#83** | S | `0d7212c` — `DemoDataSeeder.napsForDay`/`napStageBlocks` — demo nap sessions keyed `demo-sleep-<day>-<napStart>` (sourceRaw demo); days 0/1 get 2 naps, day 2 one, day 5 one |
 | ☐ | [#90](https://github.com/saksham2001/PulseLoopiOS/pull/90) `9d05481` | 07-15 | LuckRing/TK18 ring support (Coolwear "K6" / 0xFF64 `f618` protocol) | **PORT** | XL | `57e1e23` (protocol-layer subset, see 2026-07-19 session note) |
 | ☑ | [#88](https://github.com/saksham2001/PulseLoopiOS/pull/88) `e937a39` | 07-15 | Refresh stale screens after data changes (coach edit → aggregates, goal-edit rings, metric-detail on-sync) | **ADAPT** | S | already-have (Room Flows cover b/c/d; a is an architecture-specific non-gap) |
-| ☑ | [#75](https://github.com/saksham2001/PulseLoopiOS/pull/75) `5390a95` | 07-16 | Onboarding fit-to-viewport + copy polish + celebratory finale | **PORT** (fit-to-viewport N/A) | S | `ad2cc5b` — finale medallion + "Setup complete" eyebrow + refreshed copy (You're all set / Today·First sync·Days 3–7 / Start using PulseLoop) + welcome subtitle. Fit-to-viewport N/A (Compose sizes natively) |
+| ☑ | [#75](https://github.com/saksham2001/PulseLoopiOS/pull/75) `5390a95` | 07-16 | Onboarding fit-to-viewport + copy polish + celebratory finale | **PORT** (fit-to-viewport N/A) | S | `ad2cc5b` — finale medallion + "Setup complete" eyebrow + refreshed copy (You're all set / Today·First sync·Days 3–7 / Start using Annulite) + welcome subtitle. Fit-to-viewport N/A (Compose sizes natively) |
 | ☑ | [#35](https://github.com/saksham2001/PulseLoopiOS/pull/35) `78ca593` | 07-01 | **Physiology settings screen** (athlete mode, altitude, beta-blockers, lung condition, glucose unit → tune `VitalsThresholdEngine`) — sub-surface of #35 that the XL dashboard port dropped | **PORT** | S–M | `d760c24` |
 
 `0d1b965` (2026-07-18, direct commit, not a PR) — "seed: month of demo workouts + 30-day vitals
-series", dev-only `PulseLoop/Persistence/SeedData.swift` change (denser demo data for iOS's own
+series", dev-only `Annulite/Persistence/SeedData.swift` change (denser demo data for iOS's own
 seeded-data mode). **SKIP** — no portable behavior, Android has its own independent seed data.
 
 --- NEW (2026-08-08 triage, 11 items since `0d1b965`) ---
@@ -159,7 +159,7 @@ seeded-data mode). **SKIP** — no portable behavior, Android has its own indepe
 | ☑ | [#73](https://github.com/saksham2001/PulseLoopiOS/pull/73) `7a30014` | ~07-20 | Privacy & Data Reset (Unpair Ring / Reset App Data / Unpair+Reset) | **PORT** | S–M | `802789d` |
 | ☑ | [#94](https://github.com/saksham2001/PulseLoopiOS/pull/94) `459f7f1` | ~07-21 | Background syncs + `StaleDataPolicy` + data-gated coach notifications | **ADAPT** | M | `0ca53a1` + `c4aab74` (CR fix: wire STALE_DATA_WINDOW_MS) + **`9d43227`** (the data-trigger feature itself — the bus subscriber + (dateKey,slotRaw) dedupe + stale-skip — was the one part of #94 never ported) |
 | ☑ | [#95](https://github.com/saksham2001/PulseLoopiOS/pull/95) `dae95ab` | ~07-22 | HR zone colors/thresholds (evidence-based defaults + Standard/Auto/Custom modes + resting-HR baseline learning) | **PORT** | M–L | `0ca53a1` |
-| ☑ | [#97](https://github.com/saksham2001/PulseLoopiOS/pull/97) `cb8e1cd` | ~07-23 | LittleMeatball R10M YCBT support + 9 shared YCBT bugfixes | **ALREADY-HAVE** | — | iOS PR is itself a port of PulseLoopAndroid#31 |
+| ☑ | [#97](https://github.com/saksham2001/PulseLoopiOS/pull/97) `cb8e1cd` | ~07-23 | LittleMeatball R10M YCBT support + 9 shared YCBT bugfixes | **ALREADY-HAVE** | — | iOS PR is itself a port of AnnuliteAndroid#31 |
 | ☑ | [#96](https://github.com/saksham2001/PulseLoopiOS/pull/96) `c0def0f` | ~07-24 | Calorie + macro nutrition tracking (meal logging, barcode scan, OFF search, AI photo analysis, coach `log_meal` tool, intake goals, provenance tags) | **ADAPT — complete 2026-08-23.** Manual meal logging + goals (`4084671`+`c4aab74`), OFF client + 500-row cache (`a13238d`), five coach tools (`05d8833`), and finally both camera features (`e80c76c`): ML Kit + CameraX barcode scanner restricted to OFF's four symbologies, and the four-phase AI meal-analysis sheet running one structured single-shot call through the existing coach provider stack. Two divergences, both deliberate: the photo is **not persisted** (`MealEntryEntity` has no photo-ref column and this port ships no migration), and the entry buttons gate on the coach master toggle alone (Android has neither iOS's photo-analysis sub-toggle nor an on-device provider mode). Landing it also exposed and fixed a self-hosted-provider bug (`d3d1371`) — see the session note. | XL | `4084671` + `c4aab74` + `a13238d` + `05d8833` + `e80c76c` |
 | ☑ | [#99](https://github.com/saksham2001/PulseLoopiOS/pull/99) `f06be51` | ~07-25 | Full-data JSON export/import (all models → single JSON file, atomic wipe-and-restore on import) | **PORT** | M | `802789d` + `c4aab74` (CR fix: atomic transaction, wearableLogs roundtrip, BuildConfig appVersion) |
 | ☑ | [#100](https://github.com/saksham2001/PulseLoopiOS/pull/100) `4947628` | ~07-26 | Strava OAuth connect + TCX upload (GPS-HR merge, auto-dedup, token refresh) + shareable PNG stat cards | **ADAPT** | L | `4ce34dc` + `c4aab74` (CR fix: mobile endpoint, intent-filter, redirect handler, pollUntilDone, BuildConfig secrets, shared OkHttpClient) |
@@ -215,7 +215,7 @@ seeded-data mode). **SKIP** — no portable behavior, Android has its own indepe
 > "once per night" one-shot sleep-card gate replaced with iOS's two-part timing gate (30min-after-
 > wake floor, then full-sync-after-end or a 2h fallback) plus signature-based one-corrective-pass
 > regeneration. `CoachSummaryCoordinator` also now re-checks on a completed sync
-> (`PulseEvent.SyncProgress("done")`), not just on data events, so a night that arrives too early to
+> (`AnnuliteEvent.SyncProgress("done")`), not just on data events, so a night that arrives too early to
 > pass the gate isn't stranded until an unrelated event happens to fire later. Runtime-verified via a
 > real v11→v12 upgrade over existing app data (36 pre-existing demo sleep sessions + the device row
 > survived; new table's schema confirmed via `sqlite_master`) plus a clean post-migration launch (no
@@ -302,7 +302,7 @@ seeded-data mode). **SKIP** — no portable behavior, Android has its own indepe
 > since Android's BLE stack differs (pairing/bonding, MTU, connection sequencing) and past
 > iOS-sequencing ports caused real pairing/data bugs. Decompiled the SmartHealth APK
 > (`com.zhuoting.healthyucheng`, user-provided, already in `apk/`) with jadx into
-> `decompiled-smarthealth/` at the PulseLoop repo root — confirmed it contains the exact
+> `decompiled-smarthealth/` at the Annulite repo root — confirmed it contains the exact
 > `com.yucheng.ycbtsdk` v4.0.10 package iOS's own `docs/YCBT-Protocol.md` cites as ground truth, so
 > the byte-level protocol (frame format, CRC16, command catalog, record layouts) ported directly
 > from iOS's Swift is trustworthy — it was already built from decompiling this same Android SDK, not
@@ -422,7 +422,7 @@ seeded-data mode). **SKIP** — no portable behavior, Android has its own indepe
 > is unreliable on Android" risk flagged during recon didn't fully materialize — it reuses proven,
 > already-shipped code. The await primitive also didn't need to live on `RingSyncCoordinator` as
 > originally planned: `CoachNotificationWorker` owns a private `RingBLEClient`, not the foreground
-> coordinator, so it awaits `PulseEvent.SyncProgress("done")` directly off `PulseEventBus` with a bounded
+> coordinator, so it awaits `AnnuliteEvent.SyncProgress("done")` directly off `AnnuliteEventBus` with a bounded
 > `withTimeoutOrNull`. **Only #65 remains in Tier 2** — coach transparency, re-scoped **L→XL** (Android
 > coach chat is in-memory, iOS persists to SwiftData; WeatherKit has no Android SDK) — needs a scope
 > decision (session-scoped usage/trace vs. a Room migration) before starting. Read the 2026-07-17 #61c
@@ -533,7 +533,7 @@ below is `decompiled-rwfit-official/sources/`.
 | 10 | Manual readings one at a time, wait for start, pause history at a page boundary | ADAPT | M | `RingSyncCoordinator.swift` / `RWfitSyncEngine.kt:141-170` fire-and-forget |
 | 11 | Sync outcome success / partial / failed / cancelled; `lastSyncAt` only on success; error surfaced | ADAPT | S–M | `RWfitSessionTypes.swift` / absent |
 | 12 | Modern history temperature as integer °C byte + hundredths | **SKIP** | — | Contradicts vendor, below |
-| 13 | Diagnostic events | PARTIAL | S | `PulseEventBus.swift` |
+| 13 | Diagnostic events | PARTIAL | S | `AnnuliteEventBus.swift` |
 
 Vendor spot-checks. **Hold:** `{3,2,32}` (`service/e.java:395`); `{2,2,0}` quarter-hours +
 platform byte (`service/h1.java:165-184`) — vendor sends **2** (Android) / 3 (Samsung), iOS's `01`
@@ -557,7 +557,7 @@ vLLM server** — not emulated, not inferred from tests:
 
 - **Barcode → OFF → prefill → save.** A real packaged-food scan resolved through Open Food
   Facts and persisted: `sourceRaw=off_barcode`, `offProductCode=0010878850577`. Read back out
-  of `pulseloop.db`, not just off the screen.
+  of `annulite.db`, not just off the screen.
 - **Describe → LLM → review → save.** Text-only path: 317 kcal / P18 C29 F15, persisted with
   `sourceRaw=llm_estimate`, `confidenceRaw=partial` (medium→partial), `notes` = the assumptions
   string, meal type inferred `lunch` at 13:00.
@@ -905,12 +905,12 @@ background-BLE-sync risk; **#65 is L→XL**, not M (in-memory chat vs SwiftData;
 **#61a Battery low/critical alerts — DONE `e5b68f6`.** Pure `BatteryAlertEngine` (thresholds 20/10,
 re-arm 25/15, most-severe latch, per-day `yyyy-MM-dd` reset, `1..100` guard) ported 1:1 from the Swift
 engine; all **8 iOS oracle tests** ported to `BatteryAlertEngineTest` and green. `BatteryAlertMonitor`
-collects `PulseEvent.BatteryLevel` off `PulseEventBus`, threads per-day latch state through
-SharedPreferences (`pulseloop.batteryalerts`), gated on `ApiKeyStore.batteryAlertsEnabled` (default ON,
+collects `AnnuliteEvent.BatteryLevel` off `AnnuliteEventBus`, threads per-day latch state through
+SharedPreferences (`annulite.batteryalerts`), gated on `ApiKeyStore.batteryAlertsEnabled` (default ON,
 coach-independent — matches iOS "absent = enabled"). `BatteryNotifications` is a one-shot local
 notification on its own "Ring Battery" channel (id 2002, shared across severities so critical replaces a
 pending low), POST_NOTIFICATIONS-guarded (no-ops silently if ungranted — a background monitor can't
-prompt). Started from `PulseLoopApp` next to `persistence.start()`; channel created in `MainActivity`.
+prompt). Started from `AnnuliteApp` next to `persistence.start()`; channel created in `MainActivity`.
 Settings toggle added to `CheckInsSettingsScreen` as an independent card. `:app:assembleDebug` +
 `:app:testDebugUnitTest` green. **Runtime-verified on API-35 emulator:** app starts clean with the
 monitor wired (no crash/exception), the `ring_battery` notification channel is registered, and the
@@ -918,7 +918,7 @@ monitor wired (no crash/exception), the `ring_battery` notification channel is r
 (independent of the Daily-Check-in toggle, which was Off). Only unverified surface is the actual
 notification *delivery*, which needs a live ring `BatteryLevel` event. Files: `service/BatteryAlertEngine.kt`,
 `service/BatteryAlertMonitor.kt`, `notifications/BatteryNotifications.kt`, `settings/ApiKeyStore.kt`,
-`MainActivity.kt`, `ui/PulseLoopApp.kt`, `ui/screens/SettingsSubScreens.kt`,
+`MainActivity.kt`, `ui/AnnuliteApp.kt`, `ui/screens/SettingsSubScreens.kt`,
 `test/.../service/BatteryAlertEngineTest.kt`.
 
 **#61b Battery history + drainage graph — DONE `b5fcbf4`.** `BatterySampleEntity` (id/percent/timestamp/
@@ -940,7 +940,7 @@ argv on the remote shell — piping the whole `run-as ... sqlite3` invocation as
 argument was what worked) spanning 82%→9%; the Wearable-settings chart rendered with correct zone
 coloring (mint dots >50, amber 21–50, a connected red segment for the last two <21 points within the
 90-min gap window) and the 24h/7d toggle switched without error. Files: `data/entity/CoreEntities.kt`,
-`data/dao/Daos.kt`, `data/PulseLoopDatabase.kt`, `service/EventPersistenceSubscriber.kt`,
+`data/dao/Daos.kt`, `data/AnnuliteDatabase.kt`, `service/EventPersistenceSubscriber.kt`,
 `ui/screens/SettingsSubScreens.kt`.
 
 **#61c Coach notification freshness — DONE `ce15582` (+`44351a4` dead-code cleanup).** Investigated
@@ -948,14 +948,14 @@ coloring (mint dots >50, amber 21–50, a connected red segment for the last two
 "await completion, bounded" pattern (`syncProgress.first { it == null || it >= 100 }` inside
 `withTimeoutOrNull`) is already used by `factoryResetRing`. But `CoachNotificationWorker` runs in a
 background `CoroutineWorker`, which doesn't share the foreground `RingSyncCoordinator` instance (that's
-`remember`-scoped to `PulseLoopApp`/Compose) — so the coordinator's `syncProgress` isn't reachable from
+`remember`-scoped to `AnnuliteApp`/Compose) — so the coordinator's `syncProgress` isn't reachable from
 a worker. Checked whether Android already had a *background* BLE-sync mechanism and found
 **`RingSyncWorker`** (`service/RingSyncWorker.kt`), a pre-existing periodic (30 min) WorkManager job that
 connects to the last-known ring and runs `engine.runStartup()` — exactly the primitive #61c needed,
 already shipped. `ensureFreshData()` in `CoachNotificationWorker` reuses that same connect/`runStartup`
 pattern directly (own private `RingBLEClient`, `bleClient.hasPermissions()` guard, `onConnected` callback
-wiring measurement settings + profile) and awaits `PulseEvent.SyncProgress(stage="done")` off the global
-`PulseEventBus` with `withTimeoutOrNull(15_000)` — 15s matching iOS's `syncWaitTimeout`. Skips the sync
+wiring measurement settings + profile) and awaits `AnnuliteEvent.SyncProgress(stage="done")` off the global
+`AnnuliteEventBus` with `withTimeoutOrNull(15_000)` — 15s matching iOS's `syncWaitTimeout`. Skips the sync
 attempt entirely if `DeviceEntity.lastFullSyncAt` is under 10 min old (iOS `hasFreshFullSync`). Always
 proceeds to build+send afterward regardless of whether the sync completed — iOS's default
 `StaleDataPolicy.sendWithLastKnown`. **Deliberately did not port** iOS's hard "skip entirely if the store
@@ -975,14 +975,14 @@ fresh install) — confirmed `PRAGMA user_version`=9, `devices` table has the ne
 column via `.schema`, and every prior table's data survived (`devices`=1, `measurements`=772,
 `battery_samples`=8, including #61b's synthetic seed rows from the prior migration test). Exercised the
 worker itself by enabling the Check-Ins toggle (→ `CoachNotifications.schedule()`) and force-firing the
-underlying JobScheduler job via `adb shell cmd jobscheduler run -f com.pulseloop.debug <jobId>` — first
+underlying JobScheduler job via `adb shell cmd jobscheduler run -f com.annulite.debug <jobId>` — first
 with no API key (took the early scripted-fallback branch, posted successfully), then again after saving
 a dummy key via the AI Coach settings screen (routes through `ensureFreshData` + `NotificationContextBuilder`
 + the failed-AI-call → `scripted()` fallback). Zero crashes across 4 total forced executions. Confirmed
 `connectLastKnown()`'s `lastKnownIdentifier ?: return` guard explains the lack of observable BLE log
 output on this hardware-less emulator (safe no-op, not a bug) — the connect/timeout/disconnect sequence
 itself was not independently observed executing; needs a real ring to verify end-to-end. Files:
-`data/entity/CoreEntities.kt`, `data/dao/Daos.kt`, `data/PulseLoopDatabase.kt`,
+`data/entity/CoreEntities.kt`, `data/dao/Daos.kt`, `data/AnnuliteDatabase.kt`,
 `service/EventPersistenceSubscriber.kt`, `notifications/NotificationContextBuilder.kt`,
 `notifications/CoachNotifications.kt`.
 
@@ -1004,7 +1004,7 @@ full unit suite is green; 3 new tests added. Committed as `d760c24` (#35) and `0
   `ApiKeyStore?.physiologyProfile(age, sex)` extension wires the three build sites (Vitals/widget
   `buildState`, `VitalDetailViewModel` init + refresh). Save republishes the widget snapshot.
   Files: `ApiKeyStore.kt`, `service/VitalsZoneModel.kt`, `ui/viewmodels/ViewModels.kt`,
-  `ui/screens/SettingsSubScreens.kt`, `ui/screens/SettingsScreen.kt`, `ui/PulseLoopApp.kt`.
+  `ui/screens/SettingsSubScreens.kt`, `ui/screens/SettingsScreen.kt`, `ui/AnnuliteApp.kt`.
 - **#43 §2 + §3 — DONE** (`09e9122`). §3 dashboard glucose card was already unit-aware; #35's glucose-unit
   wiring makes it live. Detail chart: `VitalDetailViewModel.convert()` now applies the mg/dL→mmol/L
   unit (was offset-only); new `displayThresholds()` in Screens.kt converts the chart's zone
@@ -1140,7 +1140,7 @@ Still open: **#83/#84/#85** sleep now shipped (`0d7212c`). For the current ranke
 **[Port priority — open items](#port-priority--open-items-as-of-2026-07-16)** above (the single
 source of truth); this paragraph is retained as the historical end-of-session state.
 
-Note: #64's edit-mode UI was **runtime-verified on an API-35 arm64 emulator** (com.pulseloop.debug):
+Note: #64's edit-mode UI was **runtime-verified on an API-35 arm64 emulator** (com.annulite.debug):
 Today + Vitals render through the new card-dispatch, and the full flow works — Customize enters edit
 mode, the "–" badge hides a card into the Hidden tray, "+" restores it to its saved position,
 up/down reorder (with correct first/last chevron gating), and Done persists the new order. No crashes.
@@ -1288,7 +1288,7 @@ A full-screen audit against the iOS `screenshots/` folder found the Android tabs
 iOS #35-era design language. Ported from Swift source (not screenshots) in one sweep:
 
 - **Design system**: `PulseColors.kt` (full AppTheme.swift token set), neutral near-black
-  card/background palette in `Theme.kt` (was purple-washed), shared `AppHeader` (PULSELOOP
+  card/background palette in `Theme.kt` (was purple-washed), shared `AppHeader` (ANNULITE
   eyebrow + greeting + connection/battery status pill on every tab, RootViews.swift), tab order
   Today/Vitals/**Activity/Sleep**/Coach with iOS icons (target, waveform), `CardEyebrow`.
 - **Today** (`TodayScreen.kt`, `TodayTiles.kt`): hero insight card, 2-col tile grid (activity
@@ -1361,7 +1361,7 @@ Today panels must render identically to the iPhone Simulator on the same demo da
   interactive `TrendChart` (scrub/zoom/pan) and the day-paging arrows stay, tucked into the
   chart card header. "Latest" stat is now the window's last reading (iOS semantics).
   Removed: 2×2 stat tiles, trend-read row, ThresholdBar legend, generic disclaimer.
-- Verified on-device (`com.pulseloop.debug`) against a fresh iOS Simulator build: Today grid,
+- Verified on-device (`com.annulite.debug`) against a fresh iOS Simulator build: Today grid,
   Vitals cards, HR + SpO₂ details show the same values/zones/scatter. Remaining nit: iOS's
   seed fires HR workout spikes only when seeded at an even local hour (2-hour grid hits 18:00)
   — same formula on both platforms, so this matches by construction.
@@ -1419,7 +1419,7 @@ Android's `VitalsScreen` has simple cards and a 6-color palette; none of the zon
 This is the main *visual parity* item. Consider splitting into: (a) zone engine + palette,
 (b) VitalCard + Today tiles, (c) detail screens.
 **Constraint (owner, 2026-07-05): preserve the chart *interactivity* from
-[PulseLoopAndroid #5](https://github.com/foureight84/PulseLoopAndroid/pull/5) (merged contributor
+[AnnuliteAndroid #5](https://github.com/foureight84/PulseLoopAndroid/pull/5) (merged contributor
 work) while adopting the new iOS visuals.** The interaction machinery stays functionally intact —
 raw-sample plotting, rolling-24h + day paging, X/Y axis labels, drag-to-scrub hover tooltip,
 pinch-zoom + pan-when-zoomed — but its rendering is restyled to the iOS #35 look (zone-split line
@@ -1520,7 +1520,7 @@ main-thread access from a background worker, and Room calls on the right dispatc
 
 | iOS PR | Title | Note |
 |--------|-------|------|
-| [#20](https://github.com/saksham2001/PulseLoopiOS/pull/20) `6fe428f` | Perf re-architecture (event bus, decoupled persistence, memoized today-summary) | Android already built this way: `PulseEventBus` (SharedFlow), `EventPersistenceSubscriber`, `RingSyncCoordinator`, reactive `TodayViewModel` |
+| [#20](https://github.com/saksham2001/PulseLoopiOS/pull/20) `6fe428f` | Perf re-architecture (event bus, decoupled persistence, memoized today-summary) | Android already built this way: `AnnuliteEventBus` (SharedFlow), `EventPersistenceSubscriber`, `RingSyncCoordinator`, reactive `TodayViewModel` |
 | [#32](https://github.com/saksham2001/PulseLoopiOS/pull/32) `3e855ac` | 56ff low-level protocol (user profile, BP calibration, bind handshake, combined measurement, keepalive/watchdog) | This was iOS porting **Android's** work upstream — Android is the origin |
 | [#87](https://github.com/saksham2001/PulseLoopiOS/pull/87) `cfa8109` | Colmi quarter-hour activity-bucket offset (up to ~75% step undercount) | iOS adopting **Android's** fix — Android decoded true 15-min slice starts first (see Android-originated fixes) |
 
@@ -1549,7 +1549,7 @@ documentation + runtime-correctness checks. 14 findings, 11 fixed:
 ### Showstoppers fixed
 - **Strava: wrong auth endpoint** → switched from `/oauth/authorize` to `/oauth/mobile/authorize`
   (per Strava Android docs — mobile and web endpoints are explicitly different)
-- **Strava: no OAuth redirect capture** → added intent-filter for `pulseloop://` in
+- **Strava: no OAuth redirect capture** → added intent-filter for `annulite://` in
   AndroidManifest, `onNewIntent()` handler + cold-start handler in `MainActivity` calling
   `exchangeCode()`, LaunchedEffect polling in `StravaSettingsScreen` to pick up stored tokens
 - **Strava: hardcoded secrets burned** → moved `CLIENT_ID`/`CLIENT_SECRET` to `local.properties`
@@ -1567,7 +1567,7 @@ documentation + runtime-correctness checks. 14 findings, 11 fixed:
 - **Nutrition toggle creates fresh entity** → added `goalLoaded` guard; Switch disabled until
   goal loads from DB, `copy()` preserves existing fields for non-null case
 - **Dead "Open Nutrition Log" button** → wired `onNavigateToNutrition` callback through
-  `PulseLoopApp` routing
+  `AnnuliteApp` routing
 
 ### Medium issues fixed
 - **Dead imports** (`SleepScreen.kt`) → removed `SimpleDateFormat`, `Date`, `Locale`, `abs`
@@ -1592,7 +1592,7 @@ Validated against official Strava docs at developers.strava.com/docs/authenticat
 | Element | Android spec | Before fix | After fix |
 |---------|-------------|------------|-----------|
 | Auth endpoint | `/oauth/mobile/authorize` | `/oauth/authorize` | `/oauth/mobile/authorize` |
-| Redirect URI | `pulseloop://` + intent-filter | `pulseloop://` no filter | `pulseloop://` + intent-filter |
+| Redirect URI | `annulite://` + intent-filter | `annulite://` no filter | `annulite://` + intent-filter |
 | Token exchange | `POST /oauth/token` | `POST /oauth/token` | same (was correct) |
 | Credentials | Per-developer `local.properties` | Hardcoded in source | `BuildConfig` from `local.properties` |
 | State param | Optional, echoed back | Generated, never validated | Generated + validated (`b073dad`) |

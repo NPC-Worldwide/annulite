@@ -21,10 +21,10 @@
 }
 
 # Self-update models parsed from the GitHub releases API.
--keep,includedescriptorclasses class com.pulseloop.update.**$$serializer { *; }
--keepclassmembers class com.pulseloop.update.** {
+-keep,includedescriptorclasses class com.annulite.update.**$$serializer { *; }
+-keepclassmembers class com.annulite.update.** {
     *** Companion;
 }
--keepclasseswithmembers class com.pulseloop.update.** {
+-keepclasseswithmembers class com.annulite.update.** {
     kotlinx.serialization.KSerializer serializer(...);
 }

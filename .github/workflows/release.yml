@@ -93,14 +93,14 @@ jobs:
           # Only the signed universal release APK is published — it's what the in-app updater
           # installs (must keep "universal" in the name so the updater's asset selector picks it).
           # End users get diagnostics from the in-app export, so no debug APK is distributed.
-          cp app/build/outputs/apk/release/app-universal-release.apk "dist/pulseloop-${V}-universal.apk"
+          cp app/build/outputs/apk/release/app-universal-release.apk "dist/annulite-${V}-universal.apk"
           ls -la dist
 
       - name: Create / update release and attach APKs
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
-          name: PulseLoop ${{ steps.ver.outputs.name }} (${{ steps.ver.outputs.code }})
+          name: Annulite ${{ steps.ver.outputs.name }} (${{ steps.ver.outputs.code }})
           prerelease: ${{ steps.ver.outputs.prerelease }}
           generate_release_notes: true
           files: dist/*.apk

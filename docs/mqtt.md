@@ -1,6 +1,6 @@
 # MQTT Integration
 
-PulseLoop Android can publish your synced ring health metrics directly to any local or remote MQTT broker using a consolidated JSON state topic paired with standard MQTT auto-discovery config payloads.
+Annulite Android can publish your synced ring health metrics directly to any local or remote MQTT broker using a consolidated JSON state topic paired with standard MQTT auto-discovery config payloads.
 
 > **Real ring data only:** Demo / seeded rows (`source` in `demo` / `mock`) are excluded from MQTT export. Only measurements, activity, sleep, and workout sessions recorded from a paired real ring are published.
 
@@ -16,9 +16,9 @@ PulseLoop Android can publish your synced ring health metrics directly to any lo
 | **Port** | `1883` (`8883` TLS) / `80` (`443` WSS) | TCP port (`1`–`65535`). Auto-switches defaults when toggling Transport or TLS. |
 | **WebSocket Path** | `/mqtt` | Endpoint path sent in the HTTP Upgrade request when **Transport** is `WebSocket` (for example `/mqtt` or `/ws`). |
 | **Use TLS (MQTTS / WSS)** | Off | Uses Android's default TLS socket factory with `HTTPS` hostname verification (supports `mqtts://` and `wss://`). |
-| **Username / Password** | _(optional)_ | Sent on `CONNECT`; password is stored separately in `EncryptedSharedPreferences` (`pulseloop_secure`). |
+| **Username / Password** | _(optional)_ | Sent on `CONNECT`; password is stored separately in `EncryptedSharedPreferences` (`annulite_secure`). |
 | **Discovery Prefix** | `homeassistant` | Root topic used when publishing MQTT auto-discovery entity definitions. |
-| **Base Topic** | `pulseloop` | Root topic used for consolidated state payloads. |
+| **Base Topic** | `annulite` | Root topic used for consolidated state payloads. |
 | **Device Name Override** | _(optional)_ | Replaces the ring's default display name and topic slug (`<base_topic>/<device_slug>/state`). |
 | **Background Ring Sync** | `30 min` | Controls how often `RingSyncWorker` wakes in the background (`15 min`, `30 min`, `1 hr`, `2 hr`, clamped to `15`–`720 min`) and queues an MQTT export. |
 | **Live workout streaming** | On | Streams throttled updates (~`5 s`) over a pooled MQTT connection (`MqttSessionPool`) during active workouts and live spot measurements. |
@@ -37,7 +37,7 @@ Every message is published with **QoS 1** and **retain = true**.
 
 - `<discovery_prefix>`: normalized discovery prefix (default `homeassistant`, compatible with MQTT auto-discovery consumers).
 - `<component>`: `binary_sensor` for `workout_active`, `sensor` for all other metrics.
-- `<unique_prefix>`: `pulseloop_<mac_or_id_hex>` (for example `pulseloop_aabbccdde1f2`).
+- `<unique_prefix>`: `annulite_<mac_or_id_hex>` (for example `annulite_aabbccdde1f2`).
 - `<sensor_key>`: metric key listed in the table below (for example `heart_rate`, `steps`, `sleep_score`).
 
 ### 2. Consolidated State Topic
@@ -46,7 +46,7 @@ Every message is published with **QoS 1** and **retain = true**.
 <base_topic>/<device_slug>/state
 ```
 
-- `<base_topic>`: normalized base topic (default `pulseloop`).
+- `<base_topic>`: normalized base topic (default `annulite`).
 - `<device_slug>`: `<sanitized_name>_<last4>` (for example `colmi_r11_e1f2`) or `<sanitized_device_name_override>` when an override is set.
 - Payload is a single flat JSON object read by subscribers or via auto-discovery `value_template` (for example `{{ value_json.get('heart_rate') }}`).
 
@@ -101,20 +101,20 @@ Exported sensors are automatically selected based on the paired ring's reported 
 
 ## Example Payloads
 
-### Discovery Config (`homeassistant/sensor/pulseloop_aabbccdde1f2/heart_rate/config`)
+### Discovery Config (`homeassistant/sensor/annulite_aabbccdde1f2/heart_rate/config`)
 
 ```json
 {
   "name": "Heart Rate",
-  "unique_id": "pulseloop_aabbccdde1f2_heart_rate",
+  "unique_id": "annulite_aabbccdde1f2_heart_rate",
   "object_id": "colmi_r11_e1f2_heart_rate",
-  "state_topic": "pulseloop/colmi_r11_e1f2/state",
+  "state_topic": "annulite/colmi_r11_e1f2/state",
   "value_template": "{{ value_json.get('heart_rate') }}",
   "unit_of_measurement": "bpm",
   "state_class": "measurement",
   "icon": "mdi:heart-pulse",
   "device": {
-    "identifiers": ["pulseloop_aabbccdde1f2"],
+    "identifiers": ["annulite_aabbccdde1f2"],
     "name": "Colmi R11",
     "manufacturer": "Colmi",
     "model": "Colmi R11",
@@ -124,7 +124,7 @@ Exported sensors are automatically selected based on the paired ring's reported 
 }
 ```
 
-### State Topic (`pulseloop/colmi_r11_e1f2/state`)
+### State Topic (`annulite/colmi_r11_e1f2/state`)
 
 ```json
 {

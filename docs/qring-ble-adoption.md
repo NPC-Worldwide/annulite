@@ -1,21 +1,21 @@
-# QRing BLE Stack vs PulseLoop — Comparative Analysis & Safe-Adoption Guide
+# QRing BLE Stack vs Annulite — Comparative Analysis & Safe-Adoption Guide
 
 **Audience:** an AI agent (or engineer) working on either the **Android** app
-(`foureight84/PulseLoopAndroid`, this repo) or the **iOS** app
-(`foureight84/PulseLoop`, the root repo). The two apps are behavior-parity ports of each
+(`foureight84/AnnuliteAndroid`, this repo) or the **iOS** app
+(`foureight84/Annulite`, the root repo). The two apps are behavior-parity ports of each
 other, so every rule here applies to both — file-name mappings are in
 [§9 Porting to iOS](#9-porting-to-ios).
 
 **What this documents:** how the official Colmi **QRing** app (decompiled at
-`decompiled-qring-official/` in the iOS repo root) drives its rings over BLE, how PulseLoop
-differs, and exactly how to adopt QRing's behavior **without breaking PulseLoop's own
+`decompiled-qring-official/` in the iOS repo root) drives its rings over BLE, how Annulite
+differs, and exactly how to adopt QRing's behavior **without breaking Annulite's own
 features**. It is the design record behind the fix on branch
 `fix/colmi-r09-autohr-and-pairing`.
 
-> **TL;DR** Two user-reported bugs, both traced to PulseLoop sending *less* than QRing:
-> 1. **R09 heart rate only measures on button press** → PulseLoop sent a truncated 4-byte
+> **TL;DR** Two user-reported bugs, both traced to Annulite sending *less* than QRing:
+> 1. **R09 heart rate only measures on button press** → Annulite sent a truncated 4-byte
 >    `0x16` HR-settings write; newer RT-series firmware needs QRing's full 7-field record.
-> 2. **R02/R09 "cannot pair" / stuck on "Connecting"** → PulseLoop never created an OS
+> 2. **R02/R09 "cannot pair" / stuck on "Connecting"** → Annulite never created an OS
 >    bond (QRing does, gated on the ring's `supportBlePair` capability bit), and its
 >    connect watchdog had no timeout on a *first* pairing.
 
@@ -24,21 +24,21 @@ features**. It is the design record behind the fix on branch
 ## 1. The rings and who speaks what
 
 Colmi/Yawell rings (R02, R03, R06, R09, R10, …) all speak **one** wire protocol — the
-Oudmon/"Jxr35" protocol. QRing talks to them through the `com.oudmon.ble` SDK. PulseLoop
+Oudmon/"Jxr35" protocol. QRing talks to them through the `com.oudmon.ble` SDK. Annulite
 reimplemented the same protocol from scratch (cross-checked against `colmi_r02_client` and
-GadgetBridge). PulseLoop *also* supports a second, unrelated family — **jring / "56ff"** —
+GadgetBridge). Annulite *also* supports a second, unrelated family — **jring / "56ff"** —
 which is NOT a Colmi ring and must never be affected by Colmi-specific changes.
 
 | | Colmi family (R02/R03/R09/R10) | jring / 56ff |
 |---|---|---|
-| PulseLoop driver | `ColmiDriver` / `ColmiSyncEngine` / `ColmiEncoder` / `ColmiDecoder` | `JringDriver` |
+| Annulite driver | `ColmiDriver` / `ColmiSyncEngine` / `ColmiEncoder` / `ColmiDecoder` | `JringDriver` |
 | Framing | 16 bytes: 15 content + 1 checksum (`ColmiPacket.frame`) | identity / 20-byte |
 | Official app | QRing (`com.oudmon.ble`) | (other) |
 | Bonding | **Only R09/R11 — see §5a**, not "whenever `supportBlePair`" (that's QRing's rule, not ours) | No (unencrypted) |
 
 **Key insight:** R09 is not a different protocol from R02 — it's the same opcodes on newer
 firmware (`RT09_*`) that is *stricter* about payload completeness and *expects* an OS bond.
-PulseLoop maps every Colmi model to one internal type `COLMI_R02` and one code path; there
+Annulite maps every Colmi model to one internal type `COLMI_R02` and one code path; there
 is no per-model command branching, and we did **not** add any. The fixes are firmware-safe
 supersets, not model forks.
 
@@ -46,8 +46,8 @@ supersets, not model forks.
 
 QRing `BaseReqCmd.getData()` builds `[opcode][subData…]`, zero-pads to
 `Constants.CMD_DATA_LENGTH` (16), and writes a 1-byte additive checksum in the last byte.
-This is **byte-for-byte** what PulseLoop's `ColmiPacket.frame` does. So any QRing command
-translates to PulseLoop as: *return `[opcode] + subData` as the logical payload; the driver
+This is **byte-for-byte** what Annulite's `ColmiPacket.frame` does. So any QRing command
+translates to Annulite as: *return `[opcode] + subData` as the logical payload; the driver
 frames it.* No framing work is ever needed when porting a QRing command.
 
 Decompiled refs: `sources/com/oudmon/ble/base/communication/req/BaseReqCmd.java`,
@@ -55,7 +55,7 @@ Decompiled refs: `sources/com/oudmon/ble/base/communication/req/BaseReqCmd.java`
 
 ## 3. Command reference (the opcodes this analysis touched)
 
-| Opcode | Name | QRing class | PulseLoop `ColmiCommandID` | Notes |
+| Opcode | Name | QRing class | Annulite `ColmiCommandID` | Notes |
 |---|---|---|---|---|
 | `0x16` (22) | HR all-day settings | `HeartRateSettingReq` | `AUTO_HR_PREF` | **7-field write** — see §4 |
 | `0x2C` (44) | SpO₂ auto | `BloodOxygenSettingReq` | `AUTO_SPO2_PREF` | simple on/off pref |
@@ -89,7 +89,7 @@ Semantics, from `HeartRateSettingRsp.readSubData`:
 - `tooSwitch` (a.k.a. `mainSwitch`): the HR-**alarm** enable. **Not** the monitoring master
   switch — QRing users with alarms off still get all-day HR, so `0` here is fine.
 
-### What PulseLoop sent before (the bug)
+### What Annulite sent before (the bug)
 Only the first 4 bytes: `16 02 <enable> <interval>`. Old R02 firmware accepts this and
 enables all-day HR. **Newer RT-series firmware (R09 `RT09_*`) ACKs it but never arms the
 background sampler** — so HR is only captured on a physical button press. This exactly
@@ -111,7 +111,7 @@ Files: `ColmiEncoder.kt::autoHeartRate`. Decoder `ColmiDecoder.decodeAutoHRPrefR
 reads only `v[2]`/`v[3]`, so it tolerates the longer reply unchanged.
 
 > **Confidence & validation:** this is the highest-confidence fix available without R09
-> hardware — it makes PulseLoop send exactly what the *known-working* official app sends.
+> hardware — it makes Annulite send exactly what the *known-working* official app sends.
 > If a future test with an R09 shows HR still off, the next hypothesis to check is whether
 > the ring's `0x16` **read reply** parses correctly on RT09 (byte offsets), because a
 > misparse would make the seeding logic believe HR is already on and skip the enable. See
@@ -134,7 +134,7 @@ is constructed with opcode 30** — grep `super((byte)` across
 *receives* it: `BeanFactory` case 30 → `RealTimeHeartRateRsp`, whose `acceptData` reads a bare
 `heart = bArr[0]`, i.e. an unsolicited bpm push. `0x1E` as a *request* is GadgetBridge's
 (`YawellRingDeviceSupport.onEnableRealtimeHeartRateMeasurement` → `{CMD_REALTIME_HEART_RATE,
-enable}`), and that is where PulseLoop's `realtimeHeartRate()` came from. GadgetBridge has no
+enable}`), and that is where Annulite's `realtimeHeartRate()` came from. GadgetBridge has no
 handler for `0x9E` either, so it fails the same way on this firmware.
 
 **What QRing actually does for a live reading.** One command, `0x69`:
@@ -160,7 +160,7 @@ capture shows the stream ending early, the re-arm window is the knob to shorten.
 
 ## 5. Pairing — root causes and fixes
 
-PulseLoop's `RingBLEClient` had already adopted most of QRing's connection discipline
+Annulite's `RingBLEClient` had already adopted most of QRing's connection discipline
 (`connectGatt(…, autoConnect=false, TRANSPORT_LE)`, `refresh()`+`close()` teardown, a
 reconnect watchdog that alternates direct-connect vs scan-then-connect by `count % 3`). Two
 gaps remained.
@@ -175,13 +175,13 @@ if (deviceSupportFunctionRsp.supportBlePair) {   // = responseFrame[2] & 0x08 (s
 ```
 `bleCreateBond()` (`BleBaseControl.java`) calls the standard `createBond()` only when
 `getBondState() == BOND_NONE`. R09 firmware sets `supportBlePair`; that's why the ring shows
-in the phone's paired-devices list under QRing and holds a stable link. PulseLoop connected
+in the phone's paired-devices list under QRing and holds a stable link. Annulite connected
 GATT-only and **never bonded** — so the ring was absent from the OS paired list and the link
 was fragile (connects once, then can't re-sync; recovery needed "forget + toggle Bluetooth").
 
-**Why PulseLoop can't copy QRing's gate verbatim:** PulseLoop derives Colmi capabilities from
+**Why Annulite can't copy QRing's gate verbatim:** Annulite derives Colmi capabilities from
 a **hardcoded static set** (`ColmiCoordinator.capabilities`), not from the ring's response —
-it never parsed `0x3C`. So the fix had to *teach PulseLoop to read `0x3C`* and route the bit.
+it never parsed `0x3C`. So the fix had to *teach Annulite to read `0x3C`* and route the bit.
 
 **The fix (implemented) — the "clean `supportBlePair` gate":**
 1. `ColmiCommandID.DEVICE_SUPPORT = 0x3C` + `ColmiEncoder.deviceSupport()` (opcode only,
@@ -225,7 +225,7 @@ it never parsed `0x3C`. So the fix had to *teach PulseLoop to read `0x3C`* and r
 > `bondActiveDevice()`, `WearableModel.requiresOsBond`, or anything with "bond" in the name.**
 >
 > The real QRing app (`DeviceCmdInit.init`, quoted above) bonds **unconditionally** whenever
-> the ring's `0x3C` reply sets `supportBlePair` — no per-model check at all. **PulseLoop
+> the ring's `0x3C` reply sets `supportBlePair` — no per-model check at all. **Annulite
 > deliberately does not do this.** `RingBLEClient.bondActiveDevice()` also requires
 > `WearableModel.requiresOsBond == true` for the resolved model, currently just
 > `COLMI_R09`, `COLMI_R11`, `YAWELL_R11` — the models with a *demonstrated* GATT-only
@@ -251,7 +251,7 @@ it never parsed `0x3C`. So the fix had to *teach PulseLoop to read `0x3C`* and r
 ### 5b. Stuck on "Connecting…" forever (first pairing)
 **QRing arms a no-callback timeout on *every* connect** (`mTimeoutRunnable`, 40s in
 `BleBaseControl`): if the OS never delivers `onConnectionStateChange`, it force-disconnects
-and reports failure. PulseLoop's watchdog had a 30s connect timeout **but gated it behind
+and reports failure. Annulite's watchdog had a 30s connect timeout **but gated it behind
 `if (lastKnownIdentifier == null) return`** — and on a *first-ever* pairing there is no
 stored ring yet, so the timeout never ran and the attempt hung indefinitely.
 
@@ -269,7 +269,7 @@ write can't hang the connection; "toggle Bluetooth" hint after 2 sightless recon
 
 ## 6. Side-by-side summary
 
-| Concern | QRing | PulseLoop before | PulseLoop after |
+| Concern | QRing | Annulite before | Annulite after |
 |---|---|---|---|
 | Auto-HR write | 7-field `0x16` | 4-byte `0x16` (truncated) | **7-field `0x16`** |
 | Reads capabilities (`0x3C`) | yes | no | **yes** |
@@ -279,9 +279,9 @@ write can't hang the connection; "toggle Bluetooth" hint after 2 sightless recon
 | `connectGatt` params | `false`, `TRANSPORT_LE` | same | same |
 | Teardown refresh+close | yes | yes | yes |
 
-## 7. PulseLoop custom features — confirmed unaffected
+## 7. Annulite custom features — confirmed unaffected
 
-PulseLoop's only material behavioral addition over QRing is the **custom data-sync /
+Annulite's only material behavioral addition over QRing is the **custom data-sync /
 measurement-interval window** (iOS #19): a Settings row (shown only for rings declaring the
 `MEASUREMENT_INTERVAL` capability) where the user sets the all-day HR sampling interval and
 per-vital on/off toggles. Flow:
@@ -298,7 +298,7 @@ ColmiEncoder.autoHeartRate(enabled, intervalMinutes)`.
   read does not change the static capability set, so the Settings row's visibility and every
   other capability-gated feature are untouched.
 
-There are no other PulseLoop-only ring features that these changes touch (the seed-from-ring
+There are no other Annulite-only ring features that these changes touch (the seed-from-ring
 config logic, realtime-HR keepalive, forget/unbind flow, and history state machine are all
 preserved).
 

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PulseLoop"
+rootProject.name = "Annulite"
 include(":app")

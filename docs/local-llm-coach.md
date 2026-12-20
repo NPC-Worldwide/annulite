@@ -220,7 +220,7 @@ out-of-tokens error rather than a bare "no output".
 
 ### Readiness gate
 
-`CoachClientResolver.Resolution.key` is the sentinel that `PulseLoopApp` ANDs into
+`CoachClientResolver.Resolution.key` is the sentinel that `AnnuliteApp` ANDs into
 `CoachFeatureFlags.coachEnabled`. For local, the key is legitimately absent, so the resolver
 returns the **base URL** as the sentinel — blank URL ⇒ coach stays off, key or no key. The client
 mirrors that: it throws `ResponsesError.MissingAPIKey` only when the *base URL* is missing, never

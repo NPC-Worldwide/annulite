@@ -1,10 +1,10 @@
 # Faceless (screenless) health-band ODM survey — white-label sourcing
 
-**Question this answers:** beyond the smart *rings* already in PulseLoop's catalog
+**Question this answers:** beyond the smart *rings* already in Annulite's catalog
 (Colmi/Yawell R02–R12, H59, jring), which **displayless / screenless wristbands** have
 sensors as good as — or better than — the **Colmi R10** and **Rogbid Loop Air**, **from
 manufacturers that offer white-label / OEM / ODM** (rebrandable — custom logo, custom
-app/SDK, sold B2B with an MOQ)? And which could PulseLoop's app actually talk to?
+app/SDK, sold B2B with an MOQ)? And which could Annulite's app actually talk to?
 
 **Scope:** screenless wrist bands/straps only (Whoop/Helio-Strap form factor); no screened
 watches, no rings. **Hard filter: white-label-capable suppliers.** Consumer-only brands
@@ -59,18 +59,18 @@ J-Style/Youhong/Yawell; ISO 13485 is a quality-system cert, not a device clearan
 **Baseline — Colmi R10:** Vcare **VC30F** PPG · **STK8321** accel · Realtek **RTL8762E** BLE
 SoC → HR, SpO₂, algorithmic HRV/stress, sleep. No real ECG/BP; R10 skin-temp is doubtful
 (protocol reports temp only for R05/R09). QRing app, Oudmon/**Jxr35** 16-byte protocol —
-the one **PulseLoop already speaks**.
+the one **Annulite already speaks**.
 
 ---
 
 ## 3. White-label ODM comparison (R10-class or better)
 
 ⭐ = standout for its column. "Real ECG?" = physical electrode + a genuine ECG AFE.
-"Protocol" = does it fit PulseLoop's existing Jxr35/Yawell stack, or need new work?
+"Protocol" = does it fit Annulite's existing Jxr35/Yawell stack, or need new work?
 
 | Supplier | Product | Sensors / AFE | Real ECG? | MOQ | ~Price | White-label: logo · app · **SDK** | App / BLE protocol | vs R10 |
 |---|---|---|---|---|---|---|---|---|
-| **Shenzhen Yawell Intelligent** (Colmi's own ODM) | Y25 / Y91 / S8 OEM bands; H59 | VC30-class PPG; HR/SpO₂/HRV/sleep; RTL8762 | No | OEM | wholesale | logo ✅ · app ✅ · SDK via Yawell | **QRing/QWatch Pro = Jxr35 → PulseLoop already speaks it** ⭐ | ~R10-equal |
+| **Shenzhen Yawell Intelligent** (Colmi's own ODM) | Y25 / Y91 / S8 OEM bands; H59 | VC30-class PPG; HR/SpO₂/HRV/sleep; RTL8762 | No | OEM | wholesale | logo ✅ · app ✅ · SDK via Yawell | **QRing/QWatch Pro = Jxr35 → Annulite already speaks it** ⭐ | ~R10-equal |
 | **Shenzhen Staranb** | STH59 no-screen band | RTL8762ESF; VC30-class PPG HR/SpO₂/BP*(flag)*; no ECG | No | **1 pc (sample)** ⭐ | **$9.80–10.85** ⭐ | logo ✅ · app ✅ · **SDK+API ✅** | app "**Qwatch Pro**" (same Jxr35 family → likely already speaks) ⭐ | ~R10-equal |
 | **Shenzhen Staranb** | AI-Health ECG band | **Goodix GH3228T** PPG+ECG; HRV, body temp | **Yes** (rhythm) | 1 pc (sample) | ~$15–25 est. | logo ✅ · app ✅ · **SDK+API ✅** ⭐ | own SDK (new integration) | **Above R10** (ECG) |
 | **J-Style / Jointcorp** (Youhong; ISO 13485, CE/FCC) | JCVital **V8** / **J1790** ECG band; 2208A | **GH322x** PPG+single-lead ECG (V8/J1790); 2208A basic PPG+temp | **Yes** (V8/J1790) | **1,000** | quote | logo ✅ · pkg ✅ · **full iOS/Android SDK+API ✅** (best-documented) ⭐ | own SDK/app + cloud | **Above R10** (ECG) ⭐ overall |
@@ -91,12 +91,12 @@ but no rebrand program, ~$279).
 
 ---
 
-## 4. What this means for PulseLoop
+## 4. What this means for Annulite
 
 There's a real tradeoff between **protocol fit** and **sensor quality**:
 
 - **Cheapest path, sensors = R10, protocol already done:** **Yawell OEM bands** and
-  **Staranb STH59**. Both run the **QRing/QWatch Pro (Jxr35) protocol PulseLoop already
+  **Staranb STH59**. Both run the **QRing/QWatch Pro (Jxr35) protocol Annulite already
   implements** (Staranb's app is literally "Qwatch Pro"; the H59 already in `WearableModel.kt`
   as "H59 Ring" is really a screenless *band* whose Gadgetbridge coordinator extends
   `AbstractYawellRingCoordinator`). Staranb even white-labels at **1-pc MOQ + SDK for ~$10**.
@@ -113,7 +113,7 @@ There's a real tradeoff between **protocol fit** and **sensor quality**:
   Goodway/Staranb** (which publish SDKs) is the safer route for an app-first product.
 
 **Recommended shortlist for a white-label buyer:**
-1. **Staranb STH59** — R10-class sensors, ~$10, 1-pc MOQ, SDK, **and the protocol PulseLoop
+1. **Staranb STH59** — R10-class sensors, ~$10, 1-pc MOQ, SDK, **and the protocol Annulite
    already speaks.** Fastest to ship.
 2. **J-Style / Jointcorp V8 / J1790** — real single-lead ECG + the best-documented
    iOS/Android SDK+API. Best if ECG and your own app/cloud matter.

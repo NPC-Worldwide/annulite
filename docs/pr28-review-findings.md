@@ -1,10 +1,10 @@
 # PR #28 review findings — resume notes
 
-Code review of `foureight84/PulseLoopAndroid#28` (branch `iOS_sync_2026-07-16`, 65 commits,
+Code review of `foureight84/AnnuliteAndroid#28` (branch `iOS_sync_2026-07-16`, 65 commits,
 141 files, +13062/-742), the iOS→Android sync batch from 2026-07-16 through 2026-07-19.
 Reviewed with 5 parallel agents (BLE/ring protocol vs decompiled vendor apps, coach
 subsystem, activity/workout math, dashboard UI/UX vs iOS, data/migrations/units/sleep/
-battery), cross-referenced against the iOS repo (`PulseLoop/`) and the decompiled vendor
+battery), cross-referenced against the iOS repo (`Annulite/`) and the decompiled vendor
 apps (`decompiled-*/`) at repo root. Completed 2026-07-20.
 
 Status legend: `[ ]` open · `[x]` fixed · `[~]` triaged, deferred (reason noted)
@@ -76,7 +76,7 @@ decompiled vendor apps.
 
 ### 1. Coach weather feature sends full-precision GPS to a third-party API
 
-**File:** `app/src/main/java/com/pulseloop/coach/context/WeatherContextService.kt:117,152-153`
+**File:** `app/src/main/java/com/annulite/coach/context/WeatherContextService.kt:117,152-153`
 
 Requests a fix at `Priority.PRIORITY_BALANCED_POWER_ACCURACY` (~100m) and interpolates the
 **unrounded** coordinate into the Open-Meteo URL:
@@ -84,7 +84,7 @@ Requests a fix at `Priority.PRIORITY_BALANCED_POWER_ACCURACY` (~100m) and interp
 
 iOS coarsens at the request level regardless of granted precision —
 `manager.desiredAccuracy = kCLLocationAccuracyThreeKilometers`
-(`PulseLoop/Coach/Context/CoachEnvironmentContextService.swift:48`) — and sends only to
+(`Annulite/Coach/Context/CoachEnvironmentContextService.swift:48`) — and sends only to
 Apple's first-party WeatherKit (`.swift:86`), never a third party.
 
 This app typically already holds `ACCESS_FINE_LOCATION` for BLE ring scanning, so a paired
@@ -100,13 +100,13 @@ code uses the already-granted fine fix regardless.
 
 ### 2. Workout HR stream self-kill fix (#57f) only half-applied
 
-**Files:** `app/src/main/java/com/pulseloop/service/WorkoutSensorPollingService.kt:50`,
-`app/src/main/java/com/pulseloop/ui/components/MeasurementModal.kt:78`,
-`app/src/main/java/com/pulseloop/coach/tools/ToolImplementations.kt:640`
+**Files:** `app/src/main/java/com/annulite/service/WorkoutSensorPollingService.kt:50`,
+`app/src/main/java/com/annulite/ui/components/MeasurementModal.kt:78`,
+`app/src/main/java/com/annulite/coach/tools/ToolImplementations.kt:640`
 
 #57f added one guard so the background ~60s poll loop no longer calls `measureHR()`
 mid-workout. But iOS's actual mechanism is `restartWorkoutHeartRateIfActive()`
-(`PulseLoop/Services/RingSyncCoordinator.swift:418`), called after **every** spot
+(`Annulite/Services/RingSyncCoordinator.swift:418`), called after **every** spot
 read — `measureHR` (511), `measureSpO2` (548), `measureHRV` (574) — and in the poll
 service itself (204). **Android has no equivalent method** (grep for
 `restartWorkoutHeartRate` in `app/src/main` returns nothing).
@@ -125,7 +125,7 @@ spot HR reading) → workout HR graph flatlines for the rest of the session with
 
 ### 3. `ActivityAggregates.recompute` silently wipes manually-entered distance
 
-**File:** `app/src/main/java/com/pulseloop/service/ActivityAggregates.kt:28-34`
+**File:** `app/src/main/java/com/annulite/service/ActivityAggregates.kt:28-34`
 
 ```kotlin
 val distanceMeters = if (session.useGps) {
@@ -133,7 +133,7 @@ val distanceMeters = if (session.useGps) {
 } else null
 ```
 
-iOS's equivalent (`PulseLoop/Services/... PulseServices.swift:838`) is
+iOS's equivalent (`Annulite/Services/... PulseServices.swift:838`) is
 `gpsDistance(session, context) ?? session.distanceMeters` — `gpsDistance` returns `nil`
 whenever there are fewer than 2 accepted GPS points **regardless of `useGps`**, and falls
 back to whatever distance is already on the session. The Android port dropped that
@@ -174,7 +174,7 @@ call — cooldown state starts null every time and never fires in the background
 keeps this on a process-wide singleton (`CoachEnvironmentContextService.shared`) used by
 both foreground and background paths; the offending comment (`.swift:35-38`) names the
 background-refresh path as the specific reason the cooldown exists. Bounded frequency, so
-medium not high. Foreground path (`PulseLoopApp.kt:120`, stable instance) is fine.
+medium not high. Foreground path (`AnnuliteApp.kt:120`, stable instance) is fine.
 
 **Fix:** hoist the failure timestamp to a companion/singleton, or persist it in
 `WeatherContextStore`.
@@ -193,7 +193,7 @@ already covered by finding #2's fix.
 
 ### 6. LuckRing/TK18 first-pair byte hardcoded
 
-**File:** `app/src/main/java/com/pulseloop/ring/LuckRingEncoder.kt:113`
+**File:** `app/src/main/java/com/annulite/ring/LuckRingEncoder.kt:113`
 
 `PAIR_FINISH (120) = {0, 0}` is hardcoded; iOS sends `{firstPair ? 1 : 0, 0}` and latches a
 `luckring.pairFinished` flag so the leading `1` goes out exactly once
@@ -207,14 +207,14 @@ first connect. **Fix:** restore a persisted first-pair flag, mirroring iOS.
 
 ### 7. Pace floor far weaker than iOS
 
-**File:** `app/src/main/java/com/pulseloop/ui/components/ActivityMeta.kt:79-86`
+**File:** `app/src/main/java/com/annulite/ui/components/ActivityMeta.kt:79-86`
 
 ```kotlin
 if (unitsCovered <= 0.01) return null   // ≈10m metric, ≈16m imperial
 ```
 
 iOS gates on an absolute, unit-independent `distanceMeters >= 50`
-(`PulseLoop/DesignSystem/Components.swift:615-616`). The commit that introduced this
+(`Annulite/DesignSystem/Components.swift:615-616`). The commit that introduced this
 (rounding-before-split, per iOS #43) silently also weakened this floor — an unreviewed side
 effect not mentioned in the commit message.
 
@@ -228,10 +228,10 @@ permanent history.
 
 ### 8. Today coach-card tap loses conversational continuity
 
-**File:** `app/src/main/java/com/pulseloop/ui/screens/TodayScreen.kt:151-162`
+**File:** `app/src/main/java/com/annulite/ui/screens/TodayScreen.kt:151-162`
 
 Both the coach-summary card and the "no summary yet" chat-prompt card navigate to the bare
-`"coach"` route (`PulseLoopApp.kt:502-509`, no args, no seeding). iOS's summary branch calls
+`"coach"` route (`AnnuliteApp.kt:502-509`, no args, no seeding). iOS's summary branch calls
 `summaryService.openInChat(coachSummary)` (`TodayView.swift:66-76`) →
 `CoachSummaryService.swift:171-187` creates/reuses a conversation **seeded with the summary
 as the first assistant message** before deep-linking in; the prompt branch calls a distinct
@@ -246,7 +246,7 @@ message, navigate with a conversation id argument.
 
 ### 9. Sleep carousel has no accessibility semantics
 
-**File:** `app/src/main/java/com/pulseloop/ui/screens/SleepScreen.kt` (`SleepCarousel`)
+**File:** `app/src/main/java/com/annulite/ui/screens/SleepScreen.kt` (`SleepCarousel`)
 
 Plain `HorizontalPager` + dot `Row`, zero `Modifier.semantics`/content-description/custom
 actions. iOS explicitly solved this (`SleepView.swift:190-219`):
@@ -352,7 +352,7 @@ exactly, jring correctly excluded); diagnostics one-packet-per-notification fix;
 
 - Repo state at review time: `android` repo on branch `iOS_sync_2026-07-16`, HEAD
   `2e8412c`, exactly matching PR #28. Diff base `main` @ `4ca52fc`.
-- iOS cross-reference source: root repo `PulseLoop/` (Swift), main @ `4dae095` at review
+- iOS cross-reference source: root repo `Annulite/` (Swift), main @ `4dae095` at review
   time.
 - Decompiled vendor apps used: `decompiled-qring-official` (Colmi, `com.app.cq.ring`),
   `decompiled-smarthealth` (YCBT, `com.zhuoting.healthyucheng`), `decompiled-coolring`
@@ -427,8 +427,8 @@ the bug — but the fix's call sites are `measureHR`/`measureSpO2`/`measureCombi
 
 ### 22. Colmi `finishSync()` never publishes `SyncProgress("done")` — `lastFullSyncAt` never stamps for Colmi
 
-**Files:** `app/src/main/java/com/pulseloop/ring/ColmiSyncEngine.kt:525-529`,
-`app/src/main/java/com/pulseloop/service/EventPersistenceSubscriber.kt:221-224`
+**Files:** `app/src/main/java/com/annulite/ring/ColmiSyncEngine.kt:525-529`,
+`app/src/main/java/com/annulite/service/EventPersistenceSubscriber.kt:221-224`
 
 ```kotlin
 private fun finishSync() {
@@ -438,8 +438,8 @@ private fun finishSync() {
 }
 ```
 
-iOS's same function ends with `Task { await PulseEventBus.shared.publish(.syncProgress(stage:
-"done")) }` (`PulseLoop/RingProtocol/ColmiSyncEngine.swift:325-331`). On Android the only "done"
+iOS's same function ends with `Task { await AnnuliteEventBus.shared.publish(.syncProgress(stage:
+"done")) }` (`Annulite/RingProtocol/ColmiSyncEngine.swift:325-331`). On Android the only "done"
 producers are `RingEventBridge.kt:66-67` (from `RingDecodedEvent.HistorySyncFinished`, produced
 only by the **jring** decoder `RingDecoder.kt:171` and `YCBTHistoryTransfer.kt:97`) and
 `LuckRingHistorySync.kt:104`. Nothing in the Colmi path emits it (tree-wide grep confirmed;
@@ -461,14 +461,14 @@ every consumer silently degrades:
   dead-letters #57e for the flagship family**, worse than the first pass realized (it verified
   the reconcile logic but not its trigger).
 
-**Fix:** publish `PulseEvent.SyncProgress("done")` from `ColmiSyncEngine.finishSync()`, mirroring
+**Fix:** publish `AnnuliteEvent.SyncProgress("done")` from `ColmiSyncEngine.finishSync()`, mirroring
 iOS, and audit each family's terminal path so every sync engine emits it. Recommend blocking
 merge on this — it undercuts three shipped features of this PR at once.
 
 ### 23. `ensureFreshData` leaks its `RingBLEClient` — the watchdog re-attaches the ring after the worker exits
 
-**Files:** `app/src/main/java/com/pulseloop/notifications/CoachNotifications.kt:247-268`,
-`app/src/main/java/com/pulseloop/ring/RingBLEClient.kt:199,361-419,465,1376-1387`
+**Files:** `app/src/main/java/com/annulite/notifications/CoachNotifications.kt:247-268`,
+`app/src/main/java/com/annulite/ring/RingBLEClient.kt:199,361-419,465,1376-1387`
 
 The worker builds a private `RingBLEClient` and tears it down with `disconnect()` in a `finally`.
 But `RingBLEClient.init` starts a 15s connection watchdog on an owned
@@ -488,15 +488,15 @@ disconnect-without-`destroy()` pattern — pre-existing, copied by this port; fi
 
 ### 24. `ensureFreshData` has no coordination with the foreground app's own client
 
-**Files:** `CoachNotifications.kt:243-264`, `app/src/main/java/com/pulseloop/ui/PulseLoopApp.kt:66`,
-`app/src/main/java/com/pulseloop/service/EventPersistenceSubscriber.kt:94-95`
+**Files:** `CoachNotifications.kt:243-264`, `app/src/main/java/com/annulite/ui/AnnuliteApp.kt:66`,
+`app/src/main/java/com/annulite/service/EventPersistenceSubscriber.kt:94-95`
 
 iOS never creates a second client: the scheduler injects the app's shared coordinator
-(`PulseLoop/PulseLoopApp.swift:117-119`) and `ensureFreshData` branches — `isSyncInFlight →
+(`Annulite/AnnuliteApp.swift:117-119`) and `ensureFreshData` branches — `isSyncInFlight →
 await`, `isRingConnected && !fresh → beginSync + await`, else `connectAndSync`
 (`CoachNotificationService.swift:250-266`). The Android worker unconditionally creates a fresh
 client and `connectLastKnown()` whenever the stamp is stale, ignoring the foreground client held
-at `PulseLoopApp.kt:66`. If the app is open and connected but the last *completed* sync is >10 min
+at `AnnuliteApp.kt:66`. If the app is open and connected but the last *completed* sync is >10 min
 old, two clients drive the same peripheral: the worker's CONNECTED publish makes
 `EventPersistenceSubscriber.kt:94-95` wipe `sleepStageBlockDao`/`sleepSessionDao` (the Sleep
 screen's data vanishes under the user and rebuilds); both clients enable the same CCCDs and decode
@@ -510,7 +510,7 @@ client when no live client exists.
 
 ### 25. Stale `WorkoutCompleteDismissWorker` cancels the NEW workout's ongoing notification
 
-**File:** `app/src/main/java/com/pulseloop/service/WorkoutForegroundService.kt:25-26,52-53,84,90-97,116,188-191`
+**File:** `app/src/main/java/com/annulite/service/WorkoutForegroundService.kt:25-26,52-53,84,90-97,116,188-191`
 
 The dismiss worker and the live tracker share `NOTIFICATION_ID = 1001` with no tag and no
 staleness check; the only scheduling is `enqueueUniqueWork(..., REPLACE, ...)`; a tree-wide grep
@@ -526,7 +526,7 @@ system-managed).
 
 ### 26. Pause accounting corrupts `totalPauseSeconds` (pre-existing, amplified by this PR)
 
-**File:** `app/src/main/java/com/pulseloop/service/LiveWorkoutManager.kt:66-87,120-121`
+**File:** `app/src/main/java/com/annulite/service/LiveWorkoutManager.kt:66-87,120-121`
 
 ```kotlin
 // pause():
@@ -537,7 +537,7 @@ totalPauseSeconds = session.totalPauseSeconds + ((now - session.startedAt) / 100
 
 `pause()` adds the **entire elapsed-since-start** to the pause total instead of the pause span.
 iOS records a `paused` event and adds `now − lastPause.timestamp` at resume
-(`PulseLoop/Services/PulseServices.swift:1056-1073`); every iOS display subtracts pauses.
+(`Annulite/Services/PulseServices.swift:1056-1073`); every iOS display subtracts pauses.
 Identical code exists on `main` (`git show main:` confirmed) — pre-existing — but this PR built
 new consumers on top of it: `ActivityAggregates.recompute` subtracts `totalPauseSeconds` for
 duration (so #57a finish aggregates and #57c edits compute wrong duration → wrong calories), the
@@ -567,7 +567,7 @@ channel), labels matching iOS's pause/resume/finish set.
 
 ### 28. SpO2 spot-measure window is 40s; iOS raised it to 60s because 40s was a coin toss
 
-**Files:** `RingSyncCoordinator.kt:87` vs `PulseLoop/Services/RingSyncCoordinator.swift:265-268`
+**Files:** `RingSyncCoordinator.kt:87` vs `Annulite/Services/RingSyncCoordinator.swift:265-268`
 
 `SPO2_MEASURE_SECONDS = 40` vs iOS `spo2MeasureSeconds: UInt64 = 60`, raised in `c8969a4` with
 the measured rationale: "The R99's successful SpO₂ sweep took 38s… an earlier attempt ran past
@@ -577,8 +577,8 @@ the `SPOT_MEASURE_SECONDS` budget comment — see finding #31's stale-constant n
 
 ### 29. Measurement-refusal abort not ported; decoded event dropped; two comments claim it exists
 
-**Files:** `app/src/main/java/com/pulseloop/ring/RingEventBridge.kt:109`,
-`app/src/main/java/com/pulseloop/ring/YCBTDecoder.kt:60`, `RingSyncCoordinator.kt:362-363`
+**Files:** `app/src/main/java/com/annulite/ring/RingEventBridge.kt:109`,
+`app/src/main/java/com/annulite/ring/YCBTDecoder.kt:60`, `RingSyncCoordinator.kt:362-363`
 
 iOS arms a per-measurement token and fails fast on refusal
 (`RingSyncCoordinator.swift:488,499,507` — `spot.begin(mode:)`, `spot.isRejected(token)`,
@@ -593,7 +593,7 @@ plus a coordinator handler for `MeasurementRejected`, or correct the comments.
 
 ### 30. `measureSpot()` discards leg outcomes — measurement failure is silent
 
-**Files:** `RingSyncCoordinator.kt:336-341`, `app/src/main/java/com/pulseloop/ui/screens/Screens.kt:251-275`
+**Files:** `RingSyncCoordinator.kt:336-341`, `app/src/main/java/com/annulite/ui/screens/Screens.kt:251-275`
 
 `measureSpot()` returns `Unit`; both legs' `Int?` results and `FAILED` states are dropped. The
 button just re-enables and the "Measuring…" hint disappears — no error, no retry. iOS drives the
@@ -659,15 +659,15 @@ format via `UnitConverter` with iOS thresholds.
 
 Neither builder calls `setContentIntent`; on the finished card this also neuters
 `setAutoCancel(true)` (fires only on content-intent tap). iOS attaches
-`pulseloop://workout/<id>` to both Live Activity surfaces, routing finished→summary /
-recording→live (`PulseLoopLiveActivityLiveActivity.swift:18,79`, `RootViews.swift:128-135`).
+`annulite://workout/<id>` to both Live Activity surfaces, routing finished→summary /
+recording→live (`AnnuliteLiveActivityLiveActivity.swift:18,79`, `RootViews.swift:128-135`).
 Android already has the destinations (`activity_detail/{id}`, `record`). **Fix:** add content
 intents (finished card also needs the session id added to the finish extras).
 
 ### 36. No way back to an active recording; no orphan-cancel; no stale-session recovery
 
-**Files:** `ui/PulseLoopApp.kt:390-397`, `LiveWorkoutManager.kt:44-61`,
-`app/src/main/java/com/pulseloop/ui/screens/ActivityScreen.kt`
+**Files:** `ui/AnnuliteApp.kt:390-397`, `LiveWorkoutManager.kt:44-61`,
+`app/src/main/java/com/annulite/ui/screens/ActivityScreen.kt`
 
 The "record" route sits above the tab start destination; switching tabs pops it, no `BackHandler`,
 and `WorkoutState.isRecording` is read by no UI — once you leave, there is no banner and no return
@@ -681,8 +681,8 @@ recording; active-workout card on the Activity tab; cancel orphans in `start()`.
 
 ### 37. `"sport"` not GPS-capable; `ActivityMetricSet` not ported — cycle shows pace, not speed
 
-**Files:** `ui/components/ActivityMeta.kt:64-65` vs `PulseLoop/DesignSystem/Components.swift:576,581`,
-`PulseLoop/Services/WorkoutMetricsEngine.swift:115-137`
+**Files:** `ui/components/ActivityMeta.kt:64-65` vs `Annulite/DesignSystem/Components.swift:576,581`,
+`Annulite/Services/WorkoutMetricsEngine.swift:115-137`
 
 Android `gpsCapable = type in setOf("walk","run","cycle","hike")`; iOS includes `"sport": true` —
 sport routes can't be recorded on Android, and a sport session with a route is mis-gated in the
@@ -694,7 +694,7 @@ tile label/format, hero third metric, and splits gating on it.
 
 ### 38. Post-finish flow: no effort/notes capture, no saved badge, no sync indicator
 
-**Files:** `ui/PulseLoopApp.kt:594-598`, `WorkoutSummaryScreen.kt`,
+**Files:** `ui/AnnuliteApp.kt:594-598`, `WorkoutSummaryScreen.kt`,
 `data/entity/CoreEntities.kt:160,162`
 
 After finish Android navigates straight to the one summary screen (doubling as history detail).
@@ -710,7 +710,7 @@ render notes/effort read-only on the detail view.
 ## 🟡 Low / cosmetic
 
 39. **Live-screen polish cluster** — header and notification titles show the raw type key ("run ·
-    recording") instead of `ActivityMeta.label` (`PulseLoopApp.kt:579`, `LiveWorkoutManager.kt:142`,
+    recording") instead of `ActivityMeta.label` (`AnnuliteApp.kt:579`, `LiveWorkoutManager.kt:142`,
     `RecordScreen.kt:48` vs `RecordViews.swift:520`); no GPS/ring/HR/SpO2 status pills, live map,
     split strip, REC pill, or HR/SpO2 freshness subtitles (`RecordSummaryViews.swift:181-343`);
     grid doesn't adapt — indoor workouts get "0 m" and "--" tiles iOS hides; the Calories tile is

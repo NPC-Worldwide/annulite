@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Daily Activity widget (iOS PulseLoopActivityWidget, systemMedium). WorkManager drives
+<!-- Daily Activity widget (iOS AnnuliteActivityWidget, systemMedium). WorkManager drives
      refreshes, so updatePeriodMillis stays 0. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="250dp"

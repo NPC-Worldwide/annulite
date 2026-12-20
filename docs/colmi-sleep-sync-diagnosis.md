@@ -2,7 +2,7 @@
 
 Investigation date: 2026-07-10. Trigger: a COLMI R10 (`wearableType=COLMI_R02`,
 firmware `RT03CR_1.00.02_260319`) returned **no sleep log** after a night's wear. Two
-diagnostics captures taken right after waking (`pulseloop-diagnostics-2026-07-10T17-32`,
+diagnostics captures taken right after waking (`annulite-diagnostics-2026-07-10T17-32`,
 `...2026-07-11T01-29`) drove this analysis.
 
 ## TL;DR
@@ -92,8 +92,8 @@ previous day (`dateUtil.addDay(-1)`) plus `calcLastSleep()`/`queryLastSleep()`.
 ## How the official JRing app does it — different ring, but a transferable lesson
 
 JRing is a **different device/protocol** (SXR `com.sxr.sdk.ble.keepfit` "keepfit" SDK, not
-Colmi/QRing), so its request format doesn't map to Colmi. But PulseLoop also supports jring,
-and JRing's *write reliability* is the model PulseLoop's queue should aspire to.
+Colmi/QRing), so its request format doesn't map to Colmi. But Annulite also supports jring,
+and JRing's *write reliability* is the model Annulite's queue should aspire to.
 
 **Sleep is not a separate request at all.** JRing fetches an entire day — steps + heart rate
 + **sleep** — in one call: `getDataByDay(type=1, day)`, streamed back as repeated
@@ -102,26 +102,26 @@ unified per-day record; there is no sleep opcode. The app sync loop (`DupMainAct
 lines tagged `[debug: sleep]`) walks **day-by-day, oldest→newest, capped at 7 days**
 (`iMax ≤ 6`), firing the next day's `getDataByDay` only after the previous day's end
 callback. Sleep *windows* (noon nap + night) are configured separately via `setSleepTime`,
-which the ring uses to classify. So JRing chains by **day**, whereas Colmi/PulseLoop chains
+which the ring uses to classify. So JRing chains by **day**, whereas Colmi/Annulite chains
 by **data type** — and sleep never sits behind four unrelated stages.
 
-**The write serialization is far more robust than PulseLoop's op-queue** — this is the part
+**The write serialization is far more robust than Annulite's op-queue** — this is the part
 worth stealing. The SDK's single-threaded `process_cmd_runnable` (`BluetoothLeService`):
 
 - Pulls one `BleCmdItem` at a time from a FIFO queue, strictly one command outstanding.
 - **Blocks the next command until the current one's response arrives** (an `A0` ready-gate) —
   true request/response coupling, not an optimistic ACK-timeout that frees the slot early.
 - **On `writeCharacteristic()==false`, retries up to 30× at 300 ms** (~9 s of persistence)
-  before giving up — versus PulseLoop's 3 attempts × 150 ms then *drop*.
+  before giving up — versus Annulite's 3 attempts × 150 ms then *drop*.
 - On terminal write failure it **resets the connection** (`u(true)`), and on response
   timeout it runs a session-timeout reset (`Q()`) — it never spin-drops into a busy stack.
 - **Refuses to interleave non-sync commands during a sync** (only the `a3` opcode passes) —
   avoids exactly the framework-busy collisions we see in the R10 logs.
 
 Directly relevant to the diagnosis: the storm in the R10 capture is `writeCharacteristic()`
-returning false, which PulseLoop gives up on after 3 quick tries. JRing's SDK would have
+returning false, which Annulite gives up on after 3 quick tries. JRing's SDK would have
 retried that same write ~30 times over ~9 s and reset the link on failure rather than
-silently dropping the command. PulseLoop's queue is the weakest of the four apps studied.
+silently dropping the command. Annulite's queue is the weakest of the four apps studied.
 
 ## How iOS (root repo) does it — same design as Android, same weaknesses
 

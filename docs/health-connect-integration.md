@@ -3,7 +3,7 @@
 Status: **Phases 0–6 complete** (2026-08-17) — vitals, sleep, daily activity, workouts
 + GPS route, and the beyond-iOS set (blood pressure, blood glucose, respiratory rate,
 VO₂max, resting HR, nutrition) all export; 16 `WRITE_*` permissions (0 `READ_*`). Phase 6
-adds "remove PulseLoop data" (owner-scoped per-type time-range deletion), grant/revocation
+adds "remove Annulite data" (owner-scoped per-type time-range deletion), grant/revocation
 watermark resets (uniform grow-reset over the 6 watermark groups), the meal `updatedAt`
 migration (v20→v21), and the archive-restore watermark stamp. Runtime-verified on
 `emulator-5554` (API 35), including a foreign-canary removal proof (our records deleted, a
@@ -22,7 +22,7 @@ wanted"*, and the "Intentional divergences" section lists "HealthKit-adjacent in
 iOS-only. This document revisits that decision.
 
 The Android app currently has **zero** Health Connect code — no dependency, no manifest entry, no
-`<queries>` element. Ring data is therefore trapped inside PulseLoop and can't reach any Health
+`<queries>` element. Ring data is therefore trapped inside Annulite and can't reach any Health
 Connect consumer (Fitbit-style dashboards, Home Assistant, other fitness apps).
 
 The outcome we want: a **write-only** Health Connect export mirroring what HealthKit gets on iOS,
@@ -36,10 +36,10 @@ repo — this repo's parent directory. `Gadgetbridge/` is also at the parent roo
 
 ## 1. What iOS writes to HealthKit (the baseline to match)
 
-Source: `<ios>/PulseLoop/Health/HealthSyncService.swift` (598 L), `+Workouts.swift`,
+Source: `<ios>/Annulite/Health/HealthSyncService.swift` (598 L), `+Workouts.swift`,
 `+Nutrition.swift`, `HealthKitTypeMappings.swift`, `HealthSyncPublisher.swift`,
-`<ios>/PulseLoop/Settings/AppleHealthPrefsStore.swift`,
-`<ios>/PulseLoop/Views/Settings/AppleHealthSettingsView.swift`.
+`<ios>/Annulite/Settings/AppleHealthPrefsStore.swift`,
+`<ios>/Annulite/Views/Settings/AppleHealthSettingsView.swift`.
 
 ### Writes (the `toShare` set)
 
@@ -80,7 +80,7 @@ consumed solely by the "Import from Apple Health" button on `ProfileSettingsView
   blocked entirely while `backfillChoice == .notAsked`.
 - **Per-datatype toggles** (HR, SpO₂, HRV, temperature, sleep, steps & activity, workouts,
   nutrition), all default on under a master toggle that defaults **off**.
-- **"Remove PulseLoop data from Apple Health"** deletes everything scoped to our own `HKSource`, then
+- **"Remove Annulite data from Apple Health"** deletes everything scoped to our own `HKSource`, then
   clears watermarks. Individual workout/meal deletion hooks fire when the local row is deleted.
 - Batching: 1 000 vitals samples per save, with a per-object fallback on batch failure, and the
   watermark only advances past rows that actually landed.
@@ -128,18 +128,18 @@ Android 13 and below, not a restriction on us.
    — full backfill is fine.
 5. **Unrelated but worth knowing:** Google's developer-verification requirement for sideloaded apps
    begins rolling out September 2026 (Brazil, Indonesia, Singapore, Thailand first; global 2027+).
-   That affects how users install PulseLoop at all, not Health Connect specifically, and is out of
+   That affects how users install Annulite at all, not Health Connect specifically, and is out of
    scope here.
 
 **Bottom line:** build it exactly as if we were shipping on Play (manifest permissions, rationale
-activity, `<queries>` block) and simply never file the declaration form. If PulseLoop is ever
+activity, `<queries>` block) and simply never file the declaration form. If Annulite is ever
 submitted to Play, the declaration becomes a form-filling exercise, not a rework.
 
 ---
 
 ## 3. Target design
 
-New package `app/src/main/java/com/pulseloop/health/`, a sibling of the existing `strava/`
+New package `app/src/main/java/com/annulite/health/`, a sibling of the existing `strava/`
 integration package.
 
 ### Scope decisions (settled)
@@ -172,7 +172,7 @@ preference blob.
 matter when or how the data landed. This is deliberate:
 
 > While mapping the sync pipeline for this plan I noticed `EventPersistenceSubscriber` is only
-> constructed inside the `PulseLoopApp` **composable** (`ui/PulseLoopApp.kt:73`), while
+> constructed inside the `AnnuliteApp` **composable** (`ui/AnnuliteApp.kt:73`), while
 > `RingSyncWorker` runs BLE with the app backgrounded. If WorkManager cold-starts the process, no
 > subscriber exists to persist what the worker fetches. That is a pre-existing question outside this
 > plan's scope — but it is the reason the exporter must read the DB rather than hang off the event
@@ -196,7 +196,7 @@ backfill just resumes on the next run. This avoids adding `FOREGROUND_SERVICE_DA
 **Phases 1–4 (iOS parity).** Ranges marked ⚠️ are Health Connect platform limits, not our choice —
 violating them throws.
 
-| PulseLoop source | Health Connect record | Permission | Units / conversion | Guard |
+| Annulite source | Health Connect record | Permission | Units / conversion | Guard |
 |---|---|---|---|---|
 | `MeasurementKind.HEART_RATE` | `HeartRateRecord` (**series**) | `WRITE_HEART_RATE` | bpm `Long` | 20…300, drop 0 |
 | `SPO2` | `OxygenSaturationRecord` | `WRITE_OXYGEN_SATURATION` | `Percentage(0…100)` — **not** the 0…1 fraction HealthKit wants | 50…100 |
@@ -213,7 +213,7 @@ violating them throws.
 
 **Phase 5 (beyond iOS — Health Connect has types HealthKit lacked or made awkward):**
 
-| PulseLoop source | Health Connect record | Notes |
+| Annulite source | Health Connect record | Notes |
 |---|---|---|
 | `BLOOD_PRESSURE_SYSTOLIC` + `BLOOD_PRESSURE_DIASTOLIC` | `BloodPressureRecord` | One record carries both — much simpler than HealthKit's `HKCorrelation`, which is why iOS skipped it. Requires **pairing the two `MeasurementEntity` rows by timestamp**. |
 | `BLOOD_SUGAR` | `BloodGlucoseRecord` | `BloodGlucose.milligramsPerDeciliter`, ⚠️ ≤ 900.91 mg/dL (= 50 mmol/L) |
@@ -235,7 +235,7 @@ sport  -> EXERCISE_TYPE_OTHER_WORKOUT    else   -> EXERCISE_TYPE_OTHER_WORKOUT
 
 ### `clientRecordId` scheme
 
-Ported directly from `<ios>/PulseLoop/Health/HealthKitTypeMappings.swift:100-139`:
+Ported directly from `<ios>/Annulite/Health/HealthKitTypeMappings.swift:100-139`:
 
 ```
 pl-hr-<hourStartEpochMs>                HeartRateRecord series bucket  version = max(createdAt) in bucket
@@ -313,7 +313,7 @@ trailer.
   `backfillChoice`, watermarks, `lastSyncAt`, `lastSyncSummary`, and the last-granted permission set.
   Tolerant JSON decode so a new key never wipes an existing blob.
 - `ui/screens/SettingsSubScreens.kt` — a `HealthConnectSettingsScreen` modeled on the existing
-  `StravaSettingsScreen` (line 2252); a row in `SettingsScreen.kt`; a route in `PulseLoopApp.kt`.
+  `StravaSettingsScreen` (line 2252); a row in `SettingsScreen.kt`; a route in `AnnuliteApp.kt`.
   The master toggle launches
   `rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract())` —
   `MainActivity` is a `ComponentActivity`, so no `FragmentActivity` is needed.
@@ -321,7 +321,7 @@ trailer.
   own record class against the granted set.
 
 **Verify:** settings screen renders on API 35 (built-in provider) and on an API 30 image without the
-Health Connect app (shows the install prompt, no crash); granting permissions shows PulseLoop in the
+Health Connect app (shows the install prompt, no crash); granting permissions shows Annulite in the
 Health Connect app's connected-apps list; tapping the privacy-policy link in the permission sheet
 opens the rationale screen.
 
@@ -344,7 +344,7 @@ The big one; every later phase only adds a mapper.
   export runs while the choice is unanswered.
 
 **Verify:** inject known measurements via on-device `sqlite3`, run the worker
-(`adb shell cmd jobscheduler run -f com.pulseloop <id>`), and confirm the exact values, units, and
+(`adb shell cmd jobscheduler run -f com.annulite <id>`), and confirm the exact values, units, and
 timestamps in the Health Connect app's data browser. Then re-run the export and confirm the record
 count is **unchanged** — that's the `clientRecordId` upsert working.
 
@@ -362,7 +362,7 @@ grows (later blocks arrive) shows the longer span with no orphan.
 
 `health/exporters/ActivityExporter.kt` — `StepsRecord`, `ActiveCaloriesBurnedRecord`, `DistanceRecord`
 per day, spanning `startOfDay … min(endOfDay, now)`. Port iOS's `workoutNetting`
-(`<ios>/PulseLoop/Health/HealthSyncService.swift:315-331`): subtract finished-workout kcal, and
+(`<ios>/Annulite/Health/HealthSyncService.swift:315-331`): subtract finished-workout kcal, and
 distance only for walk/run-type sessions, so Health Connect consumers don't double-count against
 Phase 4's records.
 
@@ -418,7 +418,7 @@ manifest permissions in this phase, not earlier.
 
 ### Phase 6 — Lifecycle, removal, docs
 
-- **"Remove PulseLoop data from Health Connect"** — `deleteRecords` by record type over our own
+- **"Remove Annulite data from Health Connect"** — `deleteRecords` by record type over our own
   records, then clear all watermarks, turn the export **OFF**, and reset the backfill choice to
   `NOT_ASKED` + the `newOnlyStamped` first-enable marker. Mirrors iOS's `removeAllExportedData`
   in spirit but deliberately stricter: leaving it enabled with `backfillChoice=EXPORT_ALL` would let
@@ -483,16 +483,16 @@ around it.
 
 | Concern | Read this |
 |---|---|
-| iOS behaviour to match | `<ios>/PulseLoop/Health/HealthSyncService.swift`, `HealthKitTypeMappings.swift`, `<ios>/PulseLoop/Settings/AppleHealthPrefsStore.swift` |
+| iOS behaviour to match | `<ios>/Annulite/Health/HealthSyncService.swift`, `HealthKitTypeMappings.swift`, `<ios>/Annulite/Settings/AppleHealthPrefsStore.swift` |
 | Client availability, permissions | `Gadgetbridge/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/util/healthconnect/HealthConnectClientProvider.kt`, `HealthConnectPermissionManager.kt` |
 | Orchestrator: slicing, cursors, insert + retry, route shrink | `Gadgetbridge/.../util/healthconnect/HealthConnectUtils.kt` (979 L) |
 | Syncer abstraction + `clientRecordMetadata` | `Gadgetbridge/.../util/healthconnect/syncers/HealthConnectSyncer.kt`, `AbstractTimeSampleSyncer.kt` |
 | Sleep identity across re-syncs | `Gadgetbridge/.../util/healthconnect/syncers/SleepSyncer.kt` |
 | Workouts + route + companion records | `Gadgetbridge/.../util/healthconnect/syncers/RecordedWorkoutSyncer.kt` |
 | Manifest requirements | `Gadgetbridge/app/src/main/AndroidManifest.xml:116-139`, `:1153-1175`, `:1313-1324` |
-| Android integration precedent | `app/src/main/java/com/pulseloop/strava/` |
-| Trigger point | `app/src/main/java/com/pulseloop/service/EventPersistenceSubscriber.kt:277` |
-| Settings-screen precedent | `app/src/main/java/com/pulseloop/ui/screens/SettingsSubScreens.kt:2252` (`StravaSettingsScreen`) |
+| Android integration precedent | `app/src/main/java/com/annulite/strava/` |
+| Trigger point | `app/src/main/java/com/annulite/service/EventPersistenceSubscriber.kt:277` |
+| Settings-screen precedent | `app/src/main/java/com/annulite/ui/screens/SettingsSubScreens.kt:2252` (`StravaSettingsScreen`) |
 
 ---
 
@@ -534,7 +534,7 @@ record). Status: **Phases 0–6 complete** on `feat/health-connect-foundation` (
     stable, and its AAR metadata requires compileSdk 36 + AGP 8.9.1 (verified for 1.1.0, rc01–rc03,
     beta02; only 1.1.0-beta01 and 1.1.0-alpha12 fit SDK 35 / AGP 8.7). Bumped: AGP 8.7.0 → 8.9.1
     (`android/build.gradle.kts`), Gradle wrapper 8.9 → 8.11.1, compileSdk 35 → 36 (**targetSdk stays
-    35**), `platforms;android-36` installed locally. **CI implication:** the PulseLoopAndroid release
+    35**), `platforms;android-36` installed locally. **CI implication:** the AnnuliteAndroid release
     pipeline now needs platform-36 (AGP auto-download requires accepted SDK licenses in CI).
   - Shipped: the 1.1.0 dependency; manifest (exactly the ten Phase 1–4 `WRITE_*` permissions — no
     `READ_*`, no Phase 5 types; `<queries>` for `com.google.android.apps.healthdata` + the rationale
@@ -555,7 +555,7 @@ record). Status: **Phases 0–6 complete** on `feat/health-connect-foundation` (
   - Verified: `compileDebugKotlin`, `testDebugUnitTest` (15 new tests; full suite **890 green**),
     `assembleDebug`, and the **merged debug manifest** (exactly ten WRITE permissions, zero READ,
     queries + both activities present, no `overrideLibrary` needed at minSdk 26).
-  - **Runtime verification (API 35) DONE on the user's `pulseloop_test` AVD** (Pixel 7, arm64-v8a,
+  - **Runtime verification (API 35) DONE on the user's `annulite_test` AVD** (Pixel 7, arm64-v8a,
     `android-35/google_apis`, headless; UI driven with `uiautomator dump` + `input tap`). On
     Android 15 Health Connect ships as the `com.android.healthfitness` **APEX** with
     `com.google.android.healthconnect.controller` as the provider/permission-flow package — there is
@@ -563,7 +563,7 @@ record). Status: **Phases 0–6 complete** on `feat/health-connect-foundation` (
     verified at the OS level instead), and the 1.1.0 client's `getSdkStatus` correctly reports the
     provider **available**. Verified end-to-end:
       1. Settings → Health Connect row and screen render in the AVAILABLE state (no install prompt).
-      2. Master toggle launches the official HC permission sheet ("Allow PulseLoop Debug to access
+      2. Master toggle launches the official HC permission sheet ("Allow Annulite Debug to access
          Health Connect?"), privacy-policy link present.
       3. Tapping the privacy link fired the system `VIEW_PERMISSION_USAGE` intent, which routed to
          **our `ViewPermissionUsageActivity` alias** (the alias also shows up in the package
@@ -573,7 +573,7 @@ record). Status: **Phases 0–6 complete** on `feat/health-connect-foundation` (
       5. All eight per-type rows + switches present (default ON), HRV RMSSD caveat visible,
          "No export has run yet — the export engine lands in the next phase."
       6. State survived force-stop + relaunch; the persisted prefs blob was exactly
-         `pulseloop.healthconnect.v1` with `enabled=true`, all toggles true, `backfillChoice=
+         `annulite.healthconnect.v1` with `enabled=true`, all toggles true, `backfillChoice=
          EXPORT_ALL`, and all ten `lastGrantedPermissions`.
       7. `dumpsys package` shows all ten `android.permission.health.WRITE_*` as
          `granted=true, USER_SET` (plus the library's own `FOREGROUND_SERVICE_HEALTH` from the AAR).
@@ -604,7 +604,7 @@ record). Status: **Phases 0–6 complete** on `feat/health-connect-foundation` (
     1.1.0 (Gadgetbridge's 1.1.0 provider matches); `PermissionController` is an **interface**
     obtained as `client.permissionController` (no `(client)` constructor); `Metadata`'s factories
     require a **non-null** `Device`, so with no real ring paired the export is attributed to an app
-    device (`TYPE_PHONE`/"PulseLoop"/"app") — the Android form of iOS' "attributed to the app only";
+    device (`TYPE_PHONE`/"Annulite"/"app") — the Android form of iOS' "attributed to the app only";
     the HRV record class is `HeartRateVariabilityRmssdRecord` (not `HeartRateVariabilityRecord` —
     the plan's name is wrong; platform bounds 1.0–200.0 ms match `isPlausibleHrvRmssd`).
   - Verified: `testDebugUnitTest` — 25 new tests (17 type-mappings: id formats, hour bucketing in
@@ -612,8 +612,8 @@ record). Status: **Phases 0–6 complete** on `feat/health-connect-foundation` (
     15:00 gap, the 1000-sample cap, and unsorted input; 8 chunk/retry: chunk sizes, the 400-boundary,
     backoff timing under virtual time, SecurityException no-retry, retry exhaustion, watermark
     stopping at the last successful chunk) — full suite **915 green**; `installDebug`.
-  - **Runtime verification (API 35) DONE on `pulseloop_test`** by injecting known rows through
-    `run-as … sqlite3 pulseloop.db` (5 live HR rows in one local hour — 3 samples + a 38-min gap +
+  - **Runtime verification (API 35) DONE on `annulite_test`** by injecting known rows through
+    `run-as … sqlite3 annulite.db` (5 live HR rows in one local hour — 3 samples + a 38-min gap +
     2 samples, so exactly two segments; 1 **demo** HR row; SpO₂ 97 %; HRV 42 ms; temp 36.6 °C), then
     driving the real worker (grant-result trigger; 15 s debounce) and reading `logcat -s
     HealthConnectExport` + the persisted prefs:
@@ -682,7 +682,7 @@ record). Status: **Phases 0–6 complete** on `feat/health-connect-foundation` (
     non-positive session span; sleep watermark = max landed session `updatedAt`, non-monotonic
     input, partial-failure stop; `SLEEP` watermark monotonicity) — full suite **939 green**;
     `assembleDebug`.
-  - **Runtime verification (API 35) DONE on `pulseloop_test`** (fresh install this session —
+  - **Runtime verification (API 35) DONE on `annulite_test`** (fresh install this session —
     onboarding completed with "Explore without ring", BT permission allowed, HC permission sheet
     "Allow all", backfill "Sync all history"). This image has **no HC data-browser app**, so
     records were confirmed **directly in the provider's store** (`adb root` →
@@ -788,7 +788,7 @@ record). Status: **Phases 0–6 complete** on `feat/health-connect-foundation` (
     including the negative and exactly-zero cases; the chunk-boundary sibling clamp in both the
     stranding and clean-boundary shapes; and the netting gate) — full suite **963 green**;
     `assembleDebug`, `installDebug`.
-  - **Runtime verification (API 35) DONE on `pulseloop_test`** (fresh image this session:
+  - **Runtime verification (API 35) DONE on `annulite_test`** (fresh image this session:
     onboarding via "Explore without ring", location/BT/notification permissions, HC sheet
     "Allow all" → 10/10, backfill "Sync all history"). TZ America/Los_Angeles (−25200). Injected
     five days and three workouts through `run-as … sqlite3`, chosen so each netting rule has a
@@ -899,7 +899,7 @@ record). Status: **Phases 0–6 complete** on `feat/health-connect-foundation` (
     credit-eligibility port and its netting skip; the netting gate now asserting the flipped
     constant; the flip marker's tolerant decode and `resetWatermarks` semantics incl. persistence
     across a store reload) — full suite **994 green**; `assembleDebug`, `installDebug`.
-  - **Runtime verification (API 35) DONE on `pulseloop_test`**. Deviation from the plan's
+  - **Runtime verification (API 35) DONE on `annulite_test`**. Deviation from the plan's
     literal "record a real GPS walk via `adb emu geo fix`": **this emulator build's console
     `geo fix` parser only accepts integer coordinates** (`37.8037` → "KO: invalid latitude",
     `10 20 30` → OK) and its NMEA path (`geo nmea`) accepts sentences with valid checksums
@@ -991,16 +991,16 @@ record). Status: **Phases 0–6 complete** on `feat/health-connect-foundation` (
   - **Gotcha (device tooling):** `adb push` into `/data/data/…` lands the file root-owned, which crashes the app on the next DB open (Room `SQLiteDatabase.openInner`). Push to `/data/local/tmp` then `run-as … cp` into place (app-owned), or `chown u0_a208:u0_a208` + `chmod 660` after a root push.
 
 - **2026-08-17 — Phase 6 implemented (lifecycle, removal, docs)** (branch `feat/health-connect-foundation`).
-  - **Scope (plan §4):** "remove PulseLoop data" (iOS `removeAllExportedData` parity), grant/revocation watermark resets (16 perms → 6 groups, the four Phase-5 kinds → VITALS), meal `updatedAt` migration + nutrition watermark/version on `updatedAt`, archive-restore watermark stamp, `ios-sync.md` update. One research subagent, one observer subagent (pass 1), I coded directly.
-  - **Shipped:** `health/HealthConnectPermissionReconcile.kt` (new — `PERMISSION_GROUP` 16→6 map, `groupsFor`, `reconcile`, `onAppStart`; **uniform grow-reset**: any group whose granted set grows gets its watermark nulled — NUTRITION/RESTING_HR "no reset" is just the no-op instance, no key is special-cased); `health/HealthConnectRemoval.kt` (new — `RECORD_TYPES`: 15 record classes × their single WRITE perm (exercise route is embedded, not a 16th class); `removeAll`: cancel the unique export work → per-class WRITE-gated `deleteRecords(class, TimeRangeFilter.after(Instant.EPOCH))` with per-class catch/log/continue → `clearWatermarks()` + null `lastSyncAt`/`lastSyncSummary`); meal `updatedAt` (`NutritionEntities` += `updatedAt`, `PulseLoopDatabase` v20→v21 `ADD COLUMN` + `= createdAt` backfill inside the upgrade transaction, `MealEntryDao.updatedSince`, `NutritionExporter` watermark + record version on `updatedAt`, `DataArchive` DTO round-trip with `createdAt` backfill for old archives); archive-restore stamp (`DataArchiveService.importFile`, after the Room transaction and before return, gated on the device's `enabled`, stamps all six watermarks to `now` — iOS `DataArchiveService.swift:458-461` parity); `HealthConnectPrefs` += `revocationOfferDismissed` (one-shot revoke-offer flag, tolerant decode); `HealthConnectExportWorker` companion `cancel(context)` + the SecurityException path now re-reads the live grant set, reconciles, and corrects the stored set; `SettingsSubScreens.kt` — "Remove PulseLoop data" card + confirm dialog (creation `runCatching`-guarded), the state-based one-shot revocation offer, the LaunchedEffect-on-open reconcile, and the launcher reconcile. New `HealthConnectPermissionReconcileTest.kt` (8 tests, hand-rolled `FakeSharedPreferences`, no mocks per repo constraint).
+  - **Scope (plan §4):** "remove Annulite data" (iOS `removeAllExportedData` parity), grant/revocation watermark resets (16 perms → 6 groups, the four Phase-5 kinds → VITALS), meal `updatedAt` migration + nutrition watermark/version on `updatedAt`, archive-restore watermark stamp, `ios-sync.md` update. One research subagent, one observer subagent (pass 1), I coded directly.
+  - **Shipped:** `health/HealthConnectPermissionReconcile.kt` (new — `PERMISSION_GROUP` 16→6 map, `groupsFor`, `reconcile`, `onAppStart`; **uniform grow-reset**: any group whose granted set grows gets its watermark nulled — NUTRITION/RESTING_HR "no reset" is just the no-op instance, no key is special-cased); `health/HealthConnectRemoval.kt` (new — `RECORD_TYPES`: 15 record classes × their single WRITE perm (exercise route is embedded, not a 16th class); `removeAll`: cancel the unique export work → per-class WRITE-gated `deleteRecords(class, TimeRangeFilter.after(Instant.EPOCH))` with per-class catch/log/continue → `clearWatermarks()` + null `lastSyncAt`/`lastSyncSummary`); meal `updatedAt` (`NutritionEntities` += `updatedAt`, `AnnuliteDatabase` v20→v21 `ADD COLUMN` + `= createdAt` backfill inside the upgrade transaction, `MealEntryDao.updatedSince`, `NutritionExporter` watermark + record version on `updatedAt`, `DataArchive` DTO round-trip with `createdAt` backfill for old archives); archive-restore stamp (`DataArchiveService.importFile`, after the Room transaction and before return, gated on the device's `enabled`, stamps all six watermarks to `now` — iOS `DataArchiveService.swift:458-461` parity); `HealthConnectPrefs` += `revocationOfferDismissed` (one-shot revoke-offer flag, tolerant decode); `HealthConnectExportWorker` companion `cancel(context)` + the SecurityException path now re-reads the live grant set, reconciles, and corrects the stored set; `SettingsSubScreens.kt` — "Remove Annulite data" card + confirm dialog (creation `runCatching`-guarded), the state-based one-shot revocation offer, the LaunchedEffect-on-open reconcile, and the launcher reconcile. New `HealthConnectPermissionReconcileTest.kt` (8 tests, hand-rolled `FakeSharedPreferences`, no mocks per repo constraint).
   - **Deletion uses the time-range overload, not `clientRecordIds`** — research pinned both from primary sources: the 1.1.0 KDoc states the range overload is "automatically filtered to [Record] belonging to the calling application", and AOSP `HealthConnectServiceImpl.java:1128-1131` force-overwrites the data-origin filter to `callerPackageName`; **WRITE-only is required** (`DataPermissionEnforcer.enforceRecordIdsWritePermissions`, no read fallback — unlike the read path). The `clientRecordId` path is infeasible: write-only means stored record IDs can't be enumerated, and the ID overload aborts the whole transaction on any unknown ID.
   - **Design locks:** grow-reset is uniform for all 6 groups (revoke→re-grant re-exports; idempotent-safe); on revocation the (possibly empty) live set is stored (grow-from-empty backstop); the revocation offer is a Gadgetbridge-pattern UX courtesy, one-shot via `revocationOfferDismissed` (cleared on grow, set on all three dismissal paths); the archive stamp is `now` gated on `enabled`; deletion is platform owner-scoped, permission-guarded, per-class isolated, work-cancelled-first (the iOS `isSyncing` latch analogue); and removal also turns the export OFF + resets `backfillChoice` to `NOT_ASKED` and the `newOnlyStamped` first-enable marker (a pass-1 MAJOR fix — an `EXPORT_ALL` re-export would otherwise silently undo the removal within ~15 s; re-enabling re-offers the backfill dialog, deliberately stricter than iOS parity).
   - **Runtime-verified on `emulator-5554` (API 35, arm64, adb root):**
     - Migration 20→21: `user_version=21`, `meal_entries.updatedAt` present, seed meals backfilled (`updatedAt == createdAt` exactly).
     - Grow-reset: stored set narrowed to ACTIVITY (3 perms) + sentinel watermarks → relaunch → `onAppStart` detected the grow → vitals/sleep/workouts/nutrition/restingHr reset to null, activity kept its sentinel, `lastGrantedPermissions` updated to the live 16; a subsequent export then advanced the reset groups.
-    - **Removal (closes the observer's MAJOR finding):** planted a *foreign* canary (a hand-inserted `application_info_table` row `com.canary.test` + a `steps_record_table` row under its `app_info_id`) → Settings → Health Connect → "Remove PulseLoop data" → confirm. Result: **all our records gone** (`app_info_id=1` = 0 across all 15 record tables), **the canary survived** (owner-scoping proven at runtime, not only statically), all six watermarks null, `lastSyncAt`/`lastSyncSummary` null, and the granted set preserved. (At the time of this check `enabled`/`backfillChoice` were still preserved too; the pass-1 MAJOR fix since then made `removeAll` also turn the export OFF and reset `backfillChoice`→`NOT_ASKED` + `newOnlyStamped`, so a re-enable re-offers the dialog instead of a background trigger silently re-exporting the whole history.) The status line read "Removed PulseLoop data from Health Connect." (0 failed types). The canary was then removed from the provider store.
+    - **Removal (closes the observer's MAJOR finding):** planted a *foreign* canary (a hand-inserted `application_info_table` row `com.canary.test` + a `steps_record_table` row under its `app_info_id`) → Settings → Health Connect → "Remove Annulite data" → confirm. Result: **all our records gone** (`app_info_id=1` = 0 across all 15 record tables), **the canary survived** (owner-scoping proven at runtime, not only statically), all six watermarks null, `lastSyncAt`/`lastSyncSummary` null, and the granted set preserved. (At the time of this check `enabled`/`backfillChoice` were still preserved too; the pass-1 MAJOR fix since then made `removeAll` also turn the export OFF and reset `backfillChoice`→`NOT_ASKED` + `newOnlyStamped`, so a re-enable re-offers the dialog instead of a background trigger silently re-exporting the whole history.) The status line read "Removed Annulite data from Health Connect." (0 failed types). The canary was then removed from the provider store.
   - **Observer pass 1: 1 MAJOR + 4 MINOR, all addressed.** MAJOR — the removal KDoc overclaimed WRITE-only as "verified" with no recorded runtime proof: now runtime-proven (above) and the KDoc states what is statically established (1.1.0 KDoc + AOSP force-filter) versus runtime-confirmed. MINOR — (a) the full-revocation reset offer was unreachable (diff-based; `onAppStart` stores the empty live set before the screen opens): now state-based (`enabled && granted empty && hadSync && !dismissed`) + the one-shot flag; (b) `ios-sync.md`'s "Phases 0–6 complete" was premature: it is finalized only now, with this §8 entry + the final gates; (c) unguarded `HealthConnectClient.getOrCreate` in the remove dialog: now `runCatching` + a status message; (d) stale untracked `android/dist/`: added to `.gitignore`.
-  - **Final gates (plan §5.6): release R8 smoke — PASS.** `assembleRelease` (`isMinifyEnabled = true`) built clean — `minifyReleaseWithR8` ran and `mapping.txt`/`seeds.txt`/`usage.txt` are present. The R8 release APK (`com.pulseloop`) was installed on the API 35 emulator with its HC prefs seeded (enabled + 16 granted) and launched: `onAppStart` made the real `getGrantedPermissions` IPC to the Health Connect provider and reconciled the stored set 16→0 (the device's actual grants for `com.pulseloop`), rewriting the prefs — with **no** `NoClassDefFoundError`/`ClassNotFound`/FATAL anywhere in logcat. R8 did not strip the Health Connect client. The **API 30 no-Health-Connect-image graceful-degradation check — PASS.** On a fresh API 30 `google_apis` AVD (`pl_api30`, no Health Connect provider present — confirmed via `pm list packages`), the R8 release APK installed and launched cleanly (no FATAL/`NoClassDefFoundError`), and Settings → Health Connect rendered the actionable unavailable state — "The Health Connect app on this device needs an update before it can be used." with an "Update Health Connect" button — instead of a broken toggle or a crash. The availability guard (`getSdkStatus` → not `SDK_AVAILABLE` → no HC client calls) holds on a provider-less device.
+  - **Final gates (plan §5.6): release R8 smoke — PASS.** `assembleRelease` (`isMinifyEnabled = true`) built clean — `minifyReleaseWithR8` ran and `mapping.txt`/`seeds.txt`/`usage.txt` are present. The R8 release APK (`com.annulite`) was installed on the API 35 emulator with its HC prefs seeded (enabled + 16 granted) and launched: `onAppStart` made the real `getGrantedPermissions` IPC to the Health Connect provider and reconciled the stored set 16→0 (the device's actual grants for `com.annulite`), rewriting the prefs — with **no** `NoClassDefFoundError`/`ClassNotFound`/FATAL anywhere in logcat. R8 did not strip the Health Connect client. The **API 30 no-Health-Connect-image graceful-degradation check — PASS.** On a fresh API 30 `google_apis` AVD (`pl_api30`, no Health Connect provider present — confirmed via `pm list packages`), the R8 release APK installed and launched cleanly (no FATAL/`NoClassDefFoundError`), and Settings → Health Connect rendered the actionable unavailable state — "The Health Connect app on this device needs an update before it can be used." with an "Update Health Connect" button — instead of a broken toggle or a crash. The availability guard (`getSdkStatus` → not `SDK_AVAILABLE` → no HC client calls) holds on a provider-less device.
   - **Pre-merge observer pass (commit boundary): NO BLOCKERS, NO SHOULD-FIX — ready to merge on correctness.** The observer independently re-verified the AOSP claim rather than trusting the citation (fetched `HealthConnectServiceImpl.java` from googlesource `main`: `deleteUsingFiltersForSelf` force-sets the package filter to the caller at line 1130 and enforces **WRITE-only** at 1139; the non-self `deleteUsingFilters` requires the platform `MANAGE_HEALTH_DATA_PERMISSION` — so a regular app has exactly one delete path, caller-scoped + WRITE, corroborating the KDoc/§8; the API 35 AVD canary remains the authoritative runtime proof). Two new items: **(1) MINOR** — `revocationOfferDismissed` was cleared on grow only by the two UI paths (settings LaunchedEffect + launcher), not by `onAppStart`'s out-of-band grow, so a pure out-of-band dismiss → re-grant → revoke cycle left the offer suppressed (no correctness impact — the grow-from-empty backstop always re-exports). **Fixed:** `onAppStart` now clears the flag in the same `store.update` when a grow is detected, so the "cleared on grow" contract holds on all three paths (the §8 wording is now fully true). **(2) NIT** — the launcher-path offer lacked the `hadSync` guard the state-based path has (a user who never exported could get a "reset" offer for already-empty state; a harmless no-op, wording slightly off). **Fixed:** the launcher path now applies the same `hadSync` guard, aligning the two offer paths.
 
 - **2026-08-19 — PR #50 review pass 2 (1 MAJOR, 2 MINOR, 1 NIT), all addressed** (branch `feat/health-connect-foundation`).
@@ -1025,15 +1025,15 @@ record). Status: **Phases 0–6 complete** on `feat/health-connect-foundation` (
   - **Tests:** 5 new `HealthConnectPrefsStoreTest` cases — 2 concurrency (two forced-interleaved `update` writers both land; six threads advancing all six watermarks concurrently all survive) and 3 for the recovery (recovers from the oldest watermark + persists + re-arms the clamp across `clearWatermarks`; leaves `EXPORT_ALL` / not-yet-stamped / already-recorded blobs alone, in particular never *lowering* a recorded consent; no-ops with no watermarks). **Verified:** full `testDebugUnitTest` — 1033 tests, 0 failures (health package 158) — and `compileDebugKotlin` green.
 
 - **2026-08-20 — PR #50 review pass 5 (1 MAJOR, 1 MEDIUM, 5 MINOR, 2 NIT), all addressed** (branch `feat/health-connect-foundation`).
-  - **MAJOR — "Remove PulseLoop data" ran in the settings screen's `rememberCoroutineScope()`.** Leaving the screen (back-press, or the composable otherwise leaving composition) cancelled the removal at the next `deleteRecords` suspension: some of the 15 record classes deleted, the rest alive, `clearWatermarks()` + the `enabled=false` / `backfillChoice=NOT_ASKED` reset never run, and no status message anywhere. The watermarks then claim records were exported that no longer exist, and write-only means nothing re-exports them — the one outcome this feature cannot repair. **Fixed:** new `health/HealthConnectRemovalWorker.kt` (unique work `health_connect_removal`, `ExistingWorkPolicy.KEEP` so a double-tap can't start two, no retry) owns the run; `removeAll`'s delete loop + state reset are wrapped in `NonCancellable`; and the outcome is reported through a new persisted `HealthConnectPrefs.removalStatus` (sentinel `REMOVAL_IN_PROGRESS` while running — the button reads "Removing…" and is disabled — then a finished message in a dismissible card), so it survives navigation, rotation and process death.
+  - **MAJOR — "Remove Annulite data" ran in the settings screen's `rememberCoroutineScope()`.** Leaving the screen (back-press, or the composable otherwise leaving composition) cancelled the removal at the next `deleteRecords` suspension: some of the 15 record classes deleted, the rest alive, `clearWatermarks()` + the `enabled=false` / `backfillChoice=NOT_ASKED` reset never run, and no status message anywhere. The watermarks then claim records were exported that no longer exist, and write-only means nothing re-exports them — the one outcome this feature cannot repair. **Fixed:** new `health/HealthConnectRemovalWorker.kt` (unique work `health_connect_removal`, `ExistingWorkPolicy.KEEP` so a double-tap can't start two, no retry) owns the run; `removeAll`'s delete loop + state reset are wrapped in `NonCancellable`; and the outcome is reported through a new persisted `HealthConnectPrefs.removalStatus` (sentinel `REMOVAL_IN_PROGRESS` while running — the button reads "Removing…" and is disabled — then a finished message in a dismissible card), so it survives navigation, rotation and process death.
   - **MEDIUM — the removal/export race was not actually closed.** `HealthConnectExportWorker.cancel()` calls `cancelUniqueWork`, which only *records* the cancellation; a RUNNING worker keeps executing to its next suspension point. So a pass mid-`insertRecords` could re-write records the removal had just deleted, and its non-suspending `setWatermark` could land after `clearWatermarks()`. **Fixed:** a process-wide `HealthConnectExportWorker.passMutex` that the pass (`doWork`) and `removeAll` both take — the genuine iOS `isSyncing`-latch analogue. Cancel-then-lock: the queued pass is dropped, an in-flight one is waited out.
-  - **MINOR — full revocation was a dead end in-app.** `isConnected` going false hid the Data Types card *and* the whole "Remove exported data" card, exactly when a user most wants to clear what was already exported; and there was no entry point to the Health Connect app anywhere, which is also the only way out of the platform's "denied twice → the sheet stops appearing" state (the master switch then silently does nothing). **Fixed:** the last-sync + removal cards are now gated on `isConnected || hasExportState` rather than `isConnected`, the removal card explains in red that deleting needs WRITE and PulseLoop has none, and an always-present "Open Health Connect" button (`HealthConnectClient.getHealthConnectManageDataIntent`, falling back to the store listing) lands the user on PulseLoop's own page in Health Connect — permissions plus the provider's own delete.
+  - **MINOR — full revocation was a dead end in-app.** `isConnected` going false hid the Data Types card *and* the whole "Remove exported data" card, exactly when a user most wants to clear what was already exported; and there was no entry point to the Health Connect app anywhere, which is also the only way out of the platform's "denied twice → the sheet stops appearing" state (the master switch then silently does nothing). **Fixed:** the last-sync + removal cards are now gated on `isConnected || hasExportState` rather than `isConnected`, the removal card explains in red that deleting needs WRITE and Annulite has none, and an always-present "Open Health Connect" button (`HealthConnectClient.getHealthConnectManageDataIntent`, falling back to the store listing) lands the user on Annulite's own page in Health Connect — permissions plus the provider's own delete.
   - **MINOR — `availability` was a keyless `remember {}`.** After "Install / Update Health Connect" → Play → back, the screen kept rendering the unavailable card and `LaunchedEffect(availability)` never re-fired, until the user left and re-entered. **Fixed:** re-read on every `ON_RESUME` via a `LifecycleEventObserver`, so the whole screen (and the reconcile it keys) recovers by itself.
   - **MINOR — an archive restore could silently void an `EXPORT_ALL` backfill.** `DataArchiveService.importFile` stamped all six watermarks to `now` gated only on `enabled`. With `enabled=true` + `NOT_ASKED` (the first-enable dialog still up), a restore followed by "Sync all history" exported nothing — EXPORT_ALL means "from epoch" purely by way of null watermarks, and no path resets them. **Fixed:** the stamp additionally requires `backfillChoice != NOT_ASKED`.
   - **MINOR — the rationale screen under-disclosed.** `HealthConnectRationaleActivity` is the permission sheet's privacy-policy target but listed only the Phase 1–4 types; blood pressure, glucose, respiratory rate, VO₂max, resting HR and nutrition are all requested and written. **Fixed:** all 13 exported types are named, with a note on which are user-logged rather than ring-sourced.
   - **MINOR — "Last sync:" showed no time.** `lastSyncAt` was persisted but never rendered, so the card read `Last sync: skipped: nutrition (nutrition feature off)`. **Fixed:** `Last sync 4h ago — <summary>` via `DeviceHeroStatus.relativeShort`.
   - **NIT — trailing never-exportable rows pinned a group watermark.** vitals / sleep / activity / nutrition dropped rows without contributing a high water, so a demo-sourced, implausible, stage-less or empty row above every exportable one stopped the group watermark below it, and every later pass re-selected and re-upserted the whole tail behind it until some newer good row happened to leapfrog it. Phase 4 solved exactly this for workouts (`invalidHighWater`) and the fix never generalized. **Fixed:** `workoutsWatermarkAdvance` is renamed `watermarkAdvance` and now drives all five groups; each exporter reports a `droppedHighWater` (`BpPairingResult.outOfRangeHighWater` for the paired case), still applied **only on a fully completed pass**. Deliberately NOT counted as dropped: a future-dated activity day and an unpaired blood-pressure row — those are *not yet* exportable rather than never, and advancing past them would lose them.
   - **NIT — the stored granted set had two definitions.** The permission-sheet callback filtered its result to `HealthConnectPermissions.all` while `onAppStart`, the settings `LaunchedEffect` and the worker's SecurityException path stored `getGrantedPermissions()` verbatim — identical today (16 declared = 16 in `all`), but they would disagree on every reconcile the moment a health permission outside `all` were granted. **Fixed:** one `HealthConnectPermissionReconcile.storedSetOf()` that every path uses.
-  - **UI (found while driving the flow on the emulator, both pre-existing rather than introduced by this PR, fixed here anyway):** (a) the two `PulseColors.cardSoft` cards rendered near-invisible — `CardDefaults.cardColors(containerColor = …)` leaves `contentColor` `Unspecified`, so the `Text` fell back to a dark `LocalContentColor` on a dark card; all three call sites in `SettingsSubScreens.kt` (the Strava one included) now pass `contentColor = PulseColors.textPrimary`. (b) A **doubled status-bar inset** left a tall dead band above every pushed screen's title and above "Step 1 of 5": `PulseLoopApp`'s `paddedComposable` already insets the route subtree by the outer Scaffold's system bars, and then `SettingsSubScreen`, `NutritionScreen`, `DebugScreen` (inner `Scaffold` + `TopAppBar` defaults) and `OnboardingScreen` (`windowInsetsPadding(WindowInsets.statusBars)`) applied it again. All four now contribute zero insets of their own.
+  - **UI (found while driving the flow on the emulator, both pre-existing rather than introduced by this PR, fixed here anyway):** (a) the two `PulseColors.cardSoft` cards rendered near-invisible — `CardDefaults.cardColors(containerColor = …)` leaves `contentColor` `Unspecified`, so the `Text` fell back to a dark `LocalContentColor` on a dark card; all three call sites in `SettingsSubScreens.kt` (the Strava one included) now pass `contentColor = PulseColors.textPrimary`. (b) A **doubled status-bar inset** left a tall dead band above every pushed screen's title and above "Step 1 of 5": `AnnuliteApp`'s `paddedComposable` already insets the route subtree by the outer Scaffold's system bars, and then `SettingsSubScreen`, `NutritionScreen`, `DebugScreen` (inner `Scaffold` + `TopAppBar` defaults) and `OnboardingScreen` (`windowInsetsPadding(WindowInsets.statusBars)`) applied it again. All four now contribute zero insets of their own.
   - **Tests:** 4 new — 2 for `BpPairingResult.outOfRangeHighWater` (out-of-range counted, unpaired never; null when nothing is out of range) and 2 for `storedSetOf` (filters to the requested set + sorts; idempotent, so an unrequested grant is not seen as a grow/shrink). **Verified:** full `testDebugUnitTest` — **1037 tests, 0 failures**; `assembleDebug` and `assembleRelease` (R8) green.
-  - **Runtime-verified on `emulator-5554` (API 35, windowed):** the full first-run sign-in flow (switch → the platform's 16-row permission sheet with its "Allow all" → grant → backfill dialog → Connected, `16 of 16 permission types granted`, worker `backfill choice not made yet — export gated` before the choice and `pass done: …` after); removal through the new worker (`removal done: Removed PulseLoop data from Health Connect.`, last-sync cleared, result card with Dismiss, and the backfill dialog correctly re-offered on re-enable); the fully-revoked state (`pm revoke` ×16 → the revocation-offer dialog, "Not connected", the removal card still present with its red WRITE warning, and "Open Health Connect" reachable); and both inset fixes (settings title and "Step 1 of 5" no longer sit below a dead band).
+  - **Runtime-verified on `emulator-5554` (API 35, windowed):** the full first-run sign-in flow (switch → the platform's 16-row permission sheet with its "Allow all" → grant → backfill dialog → Connected, `16 of 16 permission types granted`, worker `backfill choice not made yet — export gated` before the choice and `pass done: …` after); removal through the new worker (`removal done: Removed Annulite data from Health Connect.`, last-sync cleared, result card with Dismiss, and the backfill dialog correctly re-offered on re-enable); the fully-revoked state (`pm revoke` ×16 → the revocation-offer dialog, "Not connected", the removal card still present with its red WRITE warning, and "Open Health Connect" reachable); and both inset fixes (settings title and "Step 1 of 5" no longer sit below a dead band).

@@ -1,7 +1,7 @@
-# Agent instructions — PulseLoop Android
+# Agent instructions — annulite
 
-Read this before touching ring/BLE hardware code (`app/src/main/java/com/pulseloop/ring/`,
-`app/src/main/java/com/pulseloop/wearables/`). Full detail: `docs/qring-ble-adoption.md`.
+Read this before touching ring/BLE hardware code (`app/src/main/java/com/annulite/ring/`,
+`app/src/main/java/com/annulite/wearables/`). Full detail: `docs/qring-ble-adoption.md`.
 
 ## Commits carry no agent attribution
 
@@ -57,7 +57,7 @@ to match the vendor app" fix. Read it before changing anything with "bond" in th
 
 The real QRing app (`decompiled-qring-official/.../DeviceCmdInit.java`) bonds **unconditionally**
 whenever a ring's `0x3C` device-support reply sets `supportBlePair` — no per-model check.
-PulseLoop deliberately does **not** copy this. `RingBLEClient.bondActiveDevice()` also requires
+Annulite deliberately does **not** copy this. `RingBLEClient.bondActiveDevice()` also requires
 `WearableModel.requiresOsBond == true` for the resolved model — currently only `COLMI_R09`,
 `COLMI_R11`, `YAWELL_R11`. Every other Colmi/Yawell model (notably the **R10**, which also
 reports `supportBlePair`) stays GATT-only on purpose: bonding triggers a real OS pairing dialog
@@ -288,7 +288,7 @@ supporting evidence as the cause.
   a recent commit. A known-good "measure button" capture (worn, HR returns ~19 s after `g1/cmd9 [01]`)
   is the baseline to diff against.
 - **Wear state = `group 3 / cmd 7`** (`onWearStateChange`, `payload[0] > 0`). Decoded as of the
-  wear-state fix: `CRPDecoder` → `RingDecodedEvent.WearingStatus` → `PulseEvent.WearState`. A spot
+  wear-state fix: `CRPDecoder` → `RingDecodedEvent.WearingStatus` → `AnnuliteEvent.WearState`. A spot
   measure in flight is ended by `CRPSpotController` (see "A CRP spot measurement ends on one result"
   below), which watches for the raw `g3c7 [00]` frame as well as the event, and the coordinator
   surfaces it as `measureNotWorn` for the "put the ring on" message. Gated to CRP — YCBT's wear
@@ -557,7 +557,7 @@ ring's one result frame (see the R11 section above).
 
 **A spot measurement's output is one reading, not a stream.** While one is settling, the
 coordinator closes a gate on that kind's live samples and publishes the settled value once,
-`spot = true` (which the closed gate lets through). The gate is a **bus event** (`PulseEvent.LiveSampleGate`), not a shared
+`spot = true` (which the closed gate lets through). The gate is a **bus event** (`AnnuliteEvent.LiveSampleGate`), not a shared
 flag: `EventPersistenceSubscriber` collects behind the ring on its own dispatcher, so a flag read at
 write time let every sample already queued in the bus through the moment it flipped — the event is
 ordered against the samples it governs. Before any of this, every converging PPG estimate was stored
@@ -571,7 +571,7 @@ stop, a Colmi ring sends one more `0x69` reading and only then its `0x6A` acknow
 QRing's captures and ours alike. Reopening as the leg ended put that trailing reading on an open
 gate, so every Colmi HR and SpO₂ spot measurement stored **two** rows a few hundred ms apart (HR
 85 + 86, SpO₂ 98 + 98 on a Ring 2 Pro). The leg now arms the reopen before sending its stop, and
-the ring's acknowledgement (`PulseEvent.RealtimeStreamStopped`) pays it, with a 2 s timeout in case
+the ring's acknowledgement (`AnnuliteEvent.RealtimeStreamStopped`) pays it, with a 2 s timeout in case
 it never comes. The wait is opt-in per stop: only when the engine reports that the stop it just sent
 will be acknowledged (`RingSyncEngine.stopAwaitsAck`, Colmi only). Every other family — and a Colmi
 stop that sent nothing — reopens at once, because waiting there would drop the first ~2 s of a
@@ -762,7 +762,7 @@ reading as both of its rows. A live reading's id is a fresh UUID nothing regener
 deleted without a tombstone — `MeasurementDeletionDao.record` applies that split, and
 `MeasurementDeletionTest` guards the id-prefix agreement that makes it work.
 
-Tombstones ride in the archive (`PulseArchive.measurementDeletions`) because a restore wipes every
+Tombstones ride in the archive (`AnnuliteArchive.measurementDeletions`) because a restore wipes every
 table first; without them a backup round trip would forget the deletions while the ring still holds
 the days behind them.
 
@@ -806,7 +806,7 @@ there. The export doesn't retain HC record ids, so there is nothing to delete ag
 
 `ActivityBucketDeletion` is the tombstone rule applied to intraday step blocks, and it has one more
 thing to get right than `MeasurementDeletion` does. **A tombstone guards the history path; today's
-number does not come from the history path.** The ring also pushes `PulseEvent.ActivityUpdate`
+number does not come from the history path.** The ring also pushes `AnnuliteEvent.ActivityUpdate`
 carrying its own *cumulative* count for the day — seconds apart, and again on every reconnect — and
 `EventPersistenceSubscriber.upsertActivityDaily` ratchets the day up against it with `maxOf`. That
 counter still includes the deleted block, so a restated 7,000 went back to 8,000 on the next frame:
@@ -902,7 +902,7 @@ at all.** Two further shapes of the same failure, fixed together:
 - Masking used to use the **connected** ring's family for every stored packet, so a report exported
   after switching rings masked the old family's frames with the wrong header length — and CRP's is the
   longest, so a Colmi frame masked as CRP kept five bytes of samples. `raw_packets.deviceTypeRaw`
-  (v25) records the family at capture time (`PulseEvent.RawPacket.deviceType`), and a row from before
+  (v25) records the family at capture time (`AnnuliteEvent.RawPacket.deviceType`), and a row from before
   it existed masks from byte 1: less useful, never wrong in the direction that leaks.
 - A CRP reply spanning several notifications only decodes when its last chunk lands, so every chunk
   before that reached the log as `unknown` — which is deliberately exported **whole**, because control
@@ -913,7 +913,7 @@ at all.** Two further shapes of the same failure, fixed together:
   frame is payload from byte 0 on.
 
 **Capture is application-scoped and bounded — keep it that way.** `DiagnosticsSubscriber` is started
-once from `PulseLoopApplication` and is the only writer of `raw_packets` and `wearable_logs`. For a
+once from `AnnuliteApplication` and is the only writer of `raw_packets` and `wearable_logs`. For a
 long time it was never started at all: the Debug console showed "0 packets captured" beside 778
 stored CRP packets, and Ring Events lived in composable state that vanished on navigation. Three
 things to preserve:
@@ -981,18 +981,18 @@ record and we can't read.
 **`RingBLEClient`, `RingSyncCoordinator`, `EventPersistenceSubscriber` and the other app-lifetime
 services live in `AppServices`, one set per process. Never `remember { … }` one in a composable.**
 
-`MainActivity` declares no `android:configChanges`, so the Activity — and `PulseLoopApp`'s whole
+`MainActivity` declares no `android:configChanges`, so the Activity — and `AnnuliteApp`'s whole
 composition with it — is rebuilt on any configuration change: a dark-theme switch (Pixel's Bedtime
 mode does one overnight), locale, font scale, rotation. When these were `remember`ed there, every
 rebuild made a second `RingBLEClient`. The first was never destroyed and kept both the ring's GATT
 link and `processConnectionOwner`, so the new one could only log "Connection skipped: another
-PulseLoop BLE client owns GATT" every second and show Disconnected over a ring that was still
+Annulite BLE client owns GATT" every second and show Disconnected over a ring that was still
 connected. That matches #113's log (Ale-Hop YCBT ring, process up five days), though the
 recreation itself wasn't captured. Each rebuild also put another persistence subscriber and sync
 coordinator on the event bus, so every frame was persisted and handled twice.
 
 - `AppServices.get(context)` builds the set from the application context, so none of it pins an Activity.
-- The one-shot startup in `PulseLoopApp` (callback wiring, `start()`s, the stale-state reset, the
+- The one-shot startup in `AnnuliteApp` (callback wiring, `start()`s, the stale-state reset, the
   auto-reconnect) runs for the process's first composition only (`claimStartup()`). Re-running the
   stale-state reset would write DISCONNECTED over a live link.
 - A recreated Activity's first `ON_START` is not the startup's, so it does run `reconnectIfNeeded()`.

@@ -4,9 +4,9 @@
          "English" means no extra instruction is added. Translators: set it to your language's
          English name, e.g. "Russian", "German". -->
     <string name="coach_language">English</string>
-    <!-- Launcher label. Overridden to "PulseLoop Debug" in the debug source set so a debug
-         build (com.pulseloop.debug) is visually distinct from a release install on the same phone. -->
-    <string name="app_name">PulseLoop</string>
+    <!-- Launcher label. Overridden to "Annulite Debug" in the debug source set so a debug
+         build (com.annulite.debug) is visually distinct from a release install on the same phone. -->
+    <string name="app_name">Annulite</string>
 
     <!-- Home-screen widgets (iOS #44). -->
     <string name="widget_activity_label">Daily Activity</string>
@@ -105,7 +105,7 @@
     <string name="coach_status_key_needed">API key needed</string>
     <string name="status_disabled">Disabled</string>
     <string name="coach_enable">Enable AI Coach</string>
-    <string name="coach_notifications_off">Notifications are off for PulseLoop. Turn them on in Android Settings to get check-ins.</string>
+    <string name="coach_notifications_off">Notifications are off for Annulite. Turn them on in Android Settings to get check-ins.</string>
     <string name="coach_provider_openrouter">OpenRouter (100+ models)</string>
     <string name="coach_provider_local">Local / self-hosted (no key needed)</string>
     <string name="coach_provider">Provider</string>
@@ -168,10 +168,10 @@
     <string name="checkins_coach_off_desc">Enable the AI Coach to change these — daily check-ins are written by the coach from your recent trends.</string>
     <string name="checkins_daily">Daily check-ins</string>
     <string name="checkins_daily_notifications">Daily Check-in Notifications</string>
-    <string name="notifications_disabled_system">Notifications are disabled for PulseLoop in Android Settings.</string>
+    <string name="notifications_disabled_system">Notifications are disabled for Annulite in Android Settings.</string>
     <string name="checkins_morning">Morning</string>
     <string name="checkins_evening">Evening</string>
-    <string name="checkins_test_title">PulseLoop Coach</string>
+    <string name="checkins_test_title">Annulite Coach</string>
     <string name="checkins_test_body">This is a test check-in notification.</string>
     <string name="checkins_send_test">Send Test Check-in Now</string>
     <string name="battery_alerts_title">Ring battery alerts</string>
@@ -184,7 +184,7 @@
     <string name="status_saved_pending">Saved — will sync on next connect</string>
     <string name="profile_save">Save profile</string>
     <string name="settings_physiology">Physiology</string>
-    <string name="physiology_desc">Optional refinements to how your vitals are interpreted. Leave anything unset and PulseLoop uses sensible defaults.</string>
+    <string name="physiology_desc">Optional refinements to how your vitals are interpreted. Leave anything unset and Annulite uses sensible defaults.</string>
     <string name="physiology_fitness">Fitness</string>
     <string name="physiology_fitness_footer">Treats a low resting heart rate as a sign of fitness rather than a concern, and relaxes the low-HR threshold.</string>
     <string name="physiology_athlete_mode">Athlete mode</string>
@@ -233,7 +233,7 @@
     <string name="measurement_spo2">Blood oxygen (SpO₂)</string>
     <string name="measurement_spo2_same_as_hr">Same as heart rate, at most every 60 min</string>
     <string name="measurement_app_spo2">Measure SpO₂ from the app</string>
-    <string name="measurement_app_spo2_desc">This ring\'s all-day SpO₂ is estimated from heart rate. When on, PulseLoop starts a real spot measurement on the schedule below, between the ring\'s own readings, about a minute each, which uses more battery. Android may delay or skip runs while the phone is asleep.</string>
+    <string name="measurement_app_spo2_desc">This ring\'s all-day SpO₂ is estimated from heart rate. When on, Annulite starts a real spot measurement on the schedule below, between the ring\'s own readings, about a minute each, which uses more battery. Android may delay or skip runs while the phone is asleep.</string>
     <string name="measurement_every_hour">Every hour</string>
     <plurals name="measurement_every_hours">
         <item quantity="one">Every %1$d hour</item>
@@ -255,7 +255,7 @@
     <string name="sleep_from">From %1$s</string>
     <string name="sleep_until">Until %1$s</string>
     <string name="permission_required">Permission required</string>
-    <string name="sleep_zen_permission_body">To log when Bedtime or Do Not Disturb turns on and off while PulseLoop is in the background, Android requires Notification access. PulseLoop only listens for Mode changes and does not read your notifications.\n\nIf the switch is greyed out, open PulseLoop\'s App info, tap ⋮ → Allow restricted settings, then come back here.</string>
+    <string name="sleep_zen_permission_body">To log when Bedtime or Do Not Disturb turns on and off while Annulite is in the background, Android requires Notification access. Annulite only listens for Mode changes and does not read your notifications.\n\nIf the switch is greyed out, open Annulite\'s App info, tap ⋮ → Allow restricted settings, then come back here.</string>
     <string name="action_open_settings">Open Settings</string>
     <string name="sleep_quiet_from">Quiet from</string>
     <string name="sleep_quiet_until">Quiet until</string>
@@ -301,7 +301,7 @@
     <string name="settings_privacy">Privacy &amp; Data</string>
     <string name="privacy_backup">Data Backup</string>
     <string name="privacy_backup_desc">Export all your data to a single JSON file for backup, device migration, or external analysis. Import restores everything — replacing all current data.</string>
-    <string name="privacy_export_chooser">Export PulseLoop Data</string>
+    <string name="privacy_export_chooser">Export Annulite Data</string>
     <string name="privacy_export_failed">Export failed</string>
     <string name="privacy_exporting">Exporting…</string>
     <string name="privacy_export_all">Export All Data</string>
@@ -371,23 +371,23 @@
     <string name="error_unknown">unknown error</string>
     <string name="status_syncing">Syncing…</string>
     <string name="strava_disconnected">Disconnected from Strava</string>
-    <string name="strava_authorize_browser">Authorize in your browser — you\'ll return to PulseLoop automatically.</string>
+    <string name="strava_authorize_browser">Authorize in your browser — you\'ll return to Annulite automatically.</string>
     <string name="error_open_browser">Could not open browser</string>
     <string name="strava_connect">Connect Strava</string>
     <string name="strava_auto_upload">Auto Upload</string>
     <string name="strava_auto_upload_desc">Finished workouts are automatically uploaded to Strava. GPS routes, heart rate data, and sport type are included.</string>
     <string name="hc_no_permissions">No Health Connect permissions granted — nothing to export.</string>
     <string name="hc_connected_count">Connected. %1$d of %2$d permission types granted.</string>
-    <string name="hc_desc">Export ring data to Health Connect so other apps and dashboards can show it. Write-only: PulseLoop never reads data back.</string>
+    <string name="hc_desc">Export ring data to Health Connect so other apps and dashboards can show it. Write-only: Annulite never reads data back.</string>
     <string name="hc_unavailable">Health Connect isn\'t available on this device. Install the Health Connect app to use this feature.</string>
     <string name="hc_install">Install Health Connect</string>
     <string name="hc_needs_update">The Health Connect app on this device needs an update before it can be used.</string>
     <string name="hc_update">Update Health Connect</string>
-    <string name="hc_export">Export PulseLoop data</string>
+    <string name="hc_export">Export Annulite data</string>
     <string name="status_connected">Connected</string>
     <string name="status_not_connected">Not connected</string>
     <string name="hc_open">Open Health Connect</string>
-    <string name="hc_manage_desc">Manage or re-grant permissions, and review or delete PulseLoop\'s data, in the Health Connect app.</string>
+    <string name="hc_manage_desc">Manage or re-grant permissions, and review or delete Annulite\'s data, in the Health Connect app.</string>
     <string name="hc_data_types">Data Types</string>
     <string name="hc_data_types_desc">Exported only when switched on. A row stays dim until its permission is granted.</string>
     <string name="hc_type_spo2">Oxygen saturation (SpO₂)</string>
@@ -405,23 +405,23 @@
     <string name="hc_hrv_note">HRV is exported as RMSSD — Health Connect has no SDNN type, and the rings\' metric is vendor-undocumented.</string>
     <string name="hc_last_sync">Last sync %1$s — %2$s</string>
     <string name="status_unknown">unknown</string>
-    <string name="hc_no_export_yet">No export has run yet. With the master switch on and a backfill choice made, PulseLoop exports automatically.</string>
+    <string name="hc_no_export_yet">No export has run yet. With the master switch on and a backfill choice made, Annulite exports automatically.</string>
     <string name="hc_remove_exported">Remove exported data</string>
-    <string name="hc_remove_desc">Delete every record PulseLoop wrote to Health Connect and reset the export to start fresh. Your ring data in PulseLoop is untouched.</string>
-    <string name="hc_remove_no_permission">Deleting needs write permission, and PulseLoop has none right now — re-grant above, or delete the data in the Health Connect app.</string>
+    <string name="hc_remove_desc">Delete every record Annulite wrote to Health Connect and reset the export to start fresh. Your ring data in Annulite is untouched.</string>
+    <string name="hc_remove_no_permission">Deleting needs write permission, and Annulite has none right now — re-grant above, or delete the data in the Health Connect app.</string>
     <string name="status_removing">Removing…</string>
-    <string name="hc_remove_data">Remove PulseLoop data</string>
+    <string name="hc_remove_data">Remove Annulite data</string>
     <string name="action_dismiss">Dismiss</string>
     <string name="hc_backfill_title">How much history should we export?</string>
     <string name="hc_backfill_body">Exporting all history can take a while on the first run.</string>
     <string name="hc_backfill_all">Sync all history</string>
     <string name="hc_backfill_new">Only new data from now on</string>
     <string name="hc_revoked_title">Health Connect permissions revoked</string>
-    <string name="hc_revoked_body">PulseLoop no longer has any Health Connect permissions. Reset the export so a later re-grant re-exports your history?</string>
+    <string name="hc_revoked_body">Annulite no longer has any Health Connect permissions. Reset the export so a later re-grant re-exports your history?</string>
     <string name="hc_export_reset_done">Export reset — re-grant permissions to sync again.</string>
     <string name="hc_reset_export">Reset export</string>
-    <string name="hc_remove_title">Remove PulseLoop data?</string>
-    <string name="hc_remove_body">This deletes every record PulseLoop wrote to Health Connect and resets the export. It cannot be undone, and your ring data in PulseLoop is not affected.</string>
+    <string name="hc_remove_title">Remove Annulite data?</string>
+    <string name="hc_remove_body">This deletes every record Annulite wrote to Health Connect and resets the export. It cannot be undone, and your ring data in Annulite is not affected.</string>
     <string name="battery_runtime_not_enough">Not enough of a trend to estimate runtime yet — it appears after a few hours of discharge.</string>
     <string name="battery_runtime_left">About %1$s left</string>
     <string name="battery_runtime_rate">Estimated from the current discharge at %1$s %%/h.</string>
@@ -437,7 +437,7 @@
     <string name="settings_metrics">Metrics</string>
     <string name="settings_resources">Resources</string>
     <string name="settings_developer">Developer</string>
-    <string name="settings_about_app">About PulseLoop</string>
+    <string name="settings_about_app">About Annulite</string>
     <string name="today_recap_title">Want a recap?</string>
     <string name="today_recap_body">Want a summary from the latest ring context? Tap to open the coach.</string>
     <string name="tile_steps">STEPS</string>
@@ -606,7 +606,7 @@
     <string name="welcome_activity_desc">Live workout tracking</string>
     <string name="onboarding_get_started">Get started</string>
     <string name="onboarding_explore">Explore without ring</string>
-    <string name="onboarding_setup_title">Set up PulseLoop</string>
+    <string name="onboarding_setup_title">Set up Annulite</string>
     <string name="onboarding_setup_subtitle">Your health, on your terms — no subscription, no cloud.</string>
     <string name="action_continue">Continue</string>
     <string name="onboarding_profile">Profile</string>
@@ -618,10 +618,10 @@
     <string name="milestone_first_sync_desc">Sleep stages and nightly trends</string>
     <string name="milestone_days">Days 3–7</string>
     <string name="milestone_days_desc">Your personalized baseline unlocks</string>
-    <string name="onboarding_start_using">Start using PulseLoop</string>
+    <string name="onboarding_start_using">Start using Annulite</string>
     <string name="onboarding_done_title">You\'re all set</string>
     <string name="onboarding_done_subtitle">Wear your ring today. Your baseline builds from here.</string>
-    <string name="onboarding_learns">PulseLoop learns your baseline over time</string>
+    <string name="onboarding_learns">Annulite learns your baseline over time</string>
     <string name="onboarding_learns_desc">Wear your ring during the day and sync after sleep. Trends become more personal after a few days.</string>
     <string name="onboarding_setup_complete">Setup complete</string>
     <string name="editor_measurement_units">Measurement units</string>
@@ -773,7 +773,7 @@
     <string name="tab_activity">Activity</string>
     <string name="tab_coach">Coach</string>
     <string name="workout_generic">Workout</string>
-    <string name="app_header">PULSELOOP</string>
+    <string name="app_header">ANNULITE</string>
     <string name="pill_connected_battery">Connected · %1$d%%</string>
     <string name="pill_connecting">Connecting…</string>
     <string name="pill_reconnecting">Reconnecting…</string>
@@ -981,12 +981,12 @@
     <string name="unit_lbs">lbs</string>
     <string name="value_cm_s">%1$s cm</string>
     <string name="widget_no_data_today">No data yet today</string>
-    <string name="widget_open_to_sync">Open PulseLoop to sync</string>
+    <string name="widget_open_to_sync">Open Annulite to sync</string>
     <string name="widget_score">SCORE</string>
     <string name="widget_choose_metrics">Choose Metrics</string>
     <string name="widget_choose_metric">Choose Metric</string>
-    <string name="widget_pick_dual">Pick the left and right PulseLoop metrics.</string>
-    <string name="widget_pick_single">Pick which PulseLoop metric this widget shows.</string>
+    <string name="widget_pick_dual">Pick the left and right Annulite metrics.</string>
+    <string name="widget_pick_single">Pick which Annulite metric this widget shows.</string>
     <string name="widget_left_metric">LEFT METRIC</string>
     <string name="widget_right_metric">RIGHT METRIC</string>
     <string name="widget_add">Add Widget</string>
@@ -1004,7 +1004,7 @@
     <string name="map_info_accuracy">±%1$dm · %2$d pts</string>
     <string name="map_info_points">%1$d pts</string>
     <string name="hero_opens_settings">Opens ring settings</string>
-    <string name="coach_greeting">Hi! I\'m your PulseLoop coach. I can answer questions about your sleep, heart rate, activity, and recovery. What would you like to know?</string>
+    <string name="coach_greeting">Hi! I\'m your Annulite coach. I can answer questions about your sleep, heart rate, activity, and recovery. What would you like to know?</string>
     <string name="coach_something_wrong">Sorry, something went wrong: %1$s</string>
     <string name="update_available">Update available — %1$s</string>
     <string name="update_downloading_pct">Downloading… %1$d%%</string>
@@ -1074,7 +1074,7 @@
     <string name="sc_chip_consistent">Consistent</string>
     <string name="sc_chip_variable">Variable nights</string>
     <string name="nd_day_title">No sleep captured last night</string>
-    <string name="nd_day">Wear your ring overnight so PulseLoop can track your next night.</string>
+    <string name="nd_day">Wear your ring overnight so Annulite can track your next night.</string>
     <string name="nd_week_title">Not enough weekly data</string>
     <string name="nd_week">Wear your ring overnight for a few nights to build a weekly view.</string>
     <string name="nd_month_title">Not enough monthly data</string>
@@ -1125,10 +1125,10 @@
     <string name="channel_workout">Workout Live</string>
     <string name="channel_workout_desc">Live workout tracking</string>
     <string name="hcr_unreachable">Could not reach Health Connect. Try again.</string>
-    <string name="hcr_partial">Removed PulseLoop data, but %1$d type(s) could not be deleted — try again.</string>
-    <string name="hcr_no_permission">Nothing to remove: PulseLoop has no write permissions left, so it can\'t delete what it wrote. Delete it in the Health Connect app, or re-grant and try again.</string>
-    <string name="hcr_done">Removed PulseLoop data from Health Connect.</string>
-    <string name="hcr_failed">Could not remove PulseLoop data. Try again.</string>
+    <string name="hcr_partial">Removed Annulite data, but %1$d type(s) could not be deleted — try again.</string>
+    <string name="hcr_no_permission">Nothing to remove: Annulite has no write permissions left, so it can\'t delete what it wrote. Delete it in the Health Connect app, or re-grant and try again.</string>
+    <string name="hcr_done">Removed Annulite data from Health Connect.</string>
+    <string name="hcr_failed">Could not remove Annulite data. Try again.</string>
     <string name="wearable_resetting_ring">Resetting ring…</string>
     <string name="ble_off">Bluetooth is not powered on</string>
     <string name="ble_ring_gone">Ring no longer available; scan again.</string>
@@ -1261,14 +1261,14 @@
     <string name="stall_body_manual_restart">It still connects, but it isn\'t recording heart rate or sleep on its own. Turn it off and on again from the ring\'s own app or its charger.</string>
     <string name="stall_restart_action">Restart ring</string>
     <string name="stall_confirm_title">Restart your ring</string>
-    <string name="stall_confirm_body">PulseLoop will turn your ring off. You\'ll then put it on its charger to turn it back on, and PulseLoop will reconnect and set its time.</string>
+    <string name="stall_confirm_body">Annulite will turn your ring off. You\'ll then put it on its charger to turn it back on, and Annulite will reconnect and set its time.</string>
     <string name="stall_turn_off_action">Turn off ring</string>
     <string name="stall_charge_title">Put your ring on its charger</string>
-    <string name="stall_charge_body">Your ring is turning off. Put it on its charger to turn it back on — it stays off until you do.\n\nOnce it\'s back on, PulseLoop reconnects and sets the time by itself. If the clock still doesn\'t run, this warning will come back.</string>
+    <string name="stall_charge_body">Your ring is turning off. Put it on its charger to turn it back on — it stays off until you do.\n\nOnce it\'s back on, Annulite reconnects and sets the time by itself. If the clock still doesn\'t run, this warning will come back.</string>
     <string name="stall_not_connected_title">Ring not connected</string>
-    <string name="stall_not_connected_body">PulseLoop needs to be connected to your ring to turn it off. Wait for it to connect and try again.</string>
+    <string name="stall_not_connected_body">Annulite needs to be connected to your ring to turn it off. Wait for it to connect and try again.</string>
     <string name="stall_unsupported_title">Can\'t turn this ring off</string>
-    <string name="stall_unsupported_body">This ring can\'t be turned off from PulseLoop. Restart it from its own app or its charger.</string>
+    <string name="stall_unsupported_body">This ring can\'t be turned off from Annulite. Restart it from its own app or its charger.</string>
     <!-- MQTT -->
     <string name="mqtt_row_title">MQTT</string>
     <string name="mqtt_title">MQTT</string>

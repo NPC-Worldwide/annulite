@@ -73,7 +73,7 @@
     <uses-permission android:name="android.permission.health.READ_STEPS" />
 
     <application
-        android:name=".PulseLoopApplication"
+        android:name=".AnnuliteApplication"
         android:allowBackup="false"
         android:label="@string/app_name"
         android:supportsRtl="true"
@@ -92,12 +92,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Strava OAuth redirect: captures pulseloop://localhost/strava-auth?code=... -->
+            <!-- Strava OAuth redirect: captures annulite://localhost/strava-auth?code=... -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="pulseloop" android:host="localhost" android:pathPrefix="/strava-auth" />
+                <data android:scheme="annulite" android:host="localhost" android:pathPrefix="/strava-auth" />
             </intent-filter>
         </activity>
 
@@ -139,7 +139,7 @@
         <!-- Home-screen widgets (iOS #44): three Glance app widgets + the shared configure
              activity for the two configurable ones. -->
         <receiver
-            android:name=".widgets.PulseActivityWidgetReceiver"
+            android:name=".widgets.AnnuliteActivityWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_activity_label">
             <intent-filter>
@@ -150,7 +150,7 @@
                 android:resource="@xml/widget_activity_info" />
         </receiver>
         <receiver
-            android:name=".widgets.PulseMetricWidgetReceiver"
+            android:name=".widgets.AnnuliteMetricWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_metric_label">
             <intent-filter>
@@ -161,7 +161,7 @@
                 android:resource="@xml/widget_metric_info" />
         </receiver>
         <receiver
-            android:name=".widgets.PulseDualMetricWidgetReceiver"
+            android:name=".widgets.AnnuliteDualMetricWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_dual_label">
             <intent-filter>

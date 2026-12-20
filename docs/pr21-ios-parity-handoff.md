@@ -32,7 +32,7 @@ Settings combo (non-reasoning model + a set effort), **every** coach turn failed
 because of the error-masking bug (A2, already fixed on iOS), looked like "the same answer
 every time" in issue #19.
 
-**iOS location:** `PulseLoop/Coach/OpenAI/ResponsesTypes.swift:127`
+**iOS location:** `Annulite/Coach/OpenAI/ResponsesTypes.swift:127`
 
 ```swift
 if let reasoningEffort, !reasoningEffort.isEmpty { body["reasoning"] = ["effort": reasoningEffort] }
@@ -92,7 +92,7 @@ history feeds the model garbage like "Coach error · HTTP 404 …". iOS already 
 **Latent bug on iOS:** `handleBigDataComplete(.bigDataSleep)` advances the staged history
 pipeline to HRV **unconditionally**, without checking the current stage.
 
-**iOS location:** `PulseLoop/RingProtocol/ColmiSyncEngine.swift:259`
+**iOS location:** `Annulite/RingProtocol/ColmiSyncEngine.swift:259`
 
 ```swift
 case ColmiCommandID.bigDataSleep:

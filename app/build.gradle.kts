@@ -9,13 +9,13 @@ plugins {
 }
 
 android {
-    namespace = "com.pulseloop"
+    namespace = "com.annulite"
     // compileSdk 36 (required by androidx.health.connect:connect-client:1.1.0); targetSdk
     // stays 35 — compileSdk gates available APIs, targetSdk gates runtime behavior.
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.pulseloop"
+        applicationId = "com.annulite"
         minSdk = 26
         targetSdk = 35
         // versionCode/versionName are overridable from Gradle properties so the release CI
@@ -26,7 +26,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Repo the self-updater polls for new releases.
-        buildConfigField("String", "GITHUB_REPO", "\"foureight84/PulseLoopAndroid\"")
+        buildConfigField("String", "GITHUB_REPO", "\"foureight84/AnnuliteAndroid\"")
 
         // Strava OAuth — credentials from local.properties (gitignored), fall back to
         // empty placeholders so non-Strava builds compile without the file.
@@ -77,10 +77,10 @@ android {
             fun credential(env: String, property: String): String? =
                 System.getenv(env)?.takeIf { it.isNotEmpty() } ?: localProps.getProperty(property)
 
-            storeFile = file(credential("RELEASE_STORE_FILE", "releaseStoreFile") ?: "pulseloop-release.keystore")
+            storeFile = file(credential("RELEASE_STORE_FILE", "releaseStoreFile") ?: "annulite-release.keystore")
             storePassword = credential("RELEASE_STORE_PASSWORD", "releaseStorePassword")
             // The alias is the key's name, not a secret.
-            keyAlias = credential("RELEASE_KEY_ALIAS", "releaseKeyAlias") ?: "pulseloop"
+            keyAlias = credential("RELEASE_KEY_ALIAS", "releaseKeyAlias") ?: "annulite"
             keyPassword = credential("RELEASE_KEY_PASSWORD", "releaseKeyPassword")
         }
     }
@@ -102,7 +102,7 @@ android {
         }
         debug {
             // Distinct applicationId so a debug build installs ALONGSIDE the release app
-            // (com.pulseloop.debug) instead of replacing it — which would wipe the release
+            // (com.annulite.debug) instead of replacing it — which would wipe the release
             // app's data, since the two are signed with different keys.
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"

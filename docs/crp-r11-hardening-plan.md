@@ -46,11 +46,11 @@ because Kotlin's UTF-8 decode is not Swift's.
 
 | File | Items |
 |---|---|
-| `app/src/main/java/com/pulseloop/ring/CRPDriver.kt` | 1 |
-| `app/src/main/java/com/pulseloop/ring/CRPSyncEngine.kt` | 2, 3 |
-| `app/src/main/java/com/pulseloop/ring/CRPDecoder.kt` | 4, 5 |
-| `app/src/test/java/com/pulseloop/ring/CRPSyncEngineTest.kt` | 2, 3 |
-| `app/src/test/java/com/pulseloop/ring/CRPDecoderTest.kt` | 1, 4, 5 |
+| `app/src/main/java/com/annulite/ring/CRPDriver.kt` | 1 |
+| `app/src/main/java/com/annulite/ring/CRPSyncEngine.kt` | 2, 3 |
+| `app/src/main/java/com/annulite/ring/CRPDecoder.kt` | 4, 5 |
+| `app/src/test/java/com/annulite/ring/CRPSyncEngineTest.kt` | 2, 3 |
+| `app/src/test/java/com/annulite/ring/CRPDecoderTest.kt` | 1, 4, 5 |
 
 ---
 
