@@ -149,20 +149,6 @@ fun SettingsScreen(
             onSetUp = { navigate("pairing") },
         )
 
-        // AI COACH — check-ins are a coach sub-feature, only shown once the coach is on.
-        SettingsSection(
-            title = stringResource(R.string.coach_title),
-            rows = buildList {
-                add(SettingsRowItem(Icons.Filled.AutoAwesome, PulseColors.accent, stringResource(R.string.coach_title), coachTrailing) {
-                    navigate("settings/coach")
-                })
-                if (coachEnabled) {
-                    add(SettingsRowItem(Icons.Filled.NotificationsActive, PulseColors.warning, stringResource(R.string.settings_checkins), notificationsTrailing) {
-                        navigate("settings/checkins")
-                    })
-                }
-            },
-        )
 
         // GENERAL — Physiology sits under User Profile (iOS SettingsView General group), feeding the
         // optional inputs that tune the vitals reference ranges. Measurement Frequency sits under
@@ -192,9 +178,6 @@ fun SettingsScreen(
             rows = listOf(
                 SettingsRowItem(Icons.Filled.TrackChanges, PulseColors.readiness, stringResource(R.string.settings_goals)) {
                     navigate("settings/goals")
-                },
-                SettingsRowItem(Icons.Filled.RestaurantMenu, PulseColors.calories, stringResource(R.string.settings_nutrition)) {
-                    navigate("settings/nutrition")
                 },
             ),
         )

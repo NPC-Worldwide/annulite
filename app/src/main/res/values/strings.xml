@@ -7,6 +7,11 @@
     <!-- Launcher label. Overridden to "Annulite Debug" in the debug source set so a debug
          build (com.annulite.debug) is visually distinct from a release install on the same phone. -->
     <string name="app_name">Annulite</string>
+    <string name="channel_sync">Annulite sync</string>
+    <string name="channel_sync_desc">Shown while the app is keeping your ring up to date.</string>
+    <string name="sync_status_polling">Syncing your ring…</string>
+    <string name="sync_status_connected">Ring connected — watching for updates</string>
+    <string name="sync_status_connected_battery">Ring connected · battery %1$d%%</string>
 
     <!-- Home-screen widgets (iOS #44). -->
     <string name="widget_activity_label">Daily Activity</string>

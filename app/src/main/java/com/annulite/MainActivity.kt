@@ -11,7 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.annulite.health.HealthConnectPermissionReconcile
-import com.annulite.notifications.CoachNotifications
+import com.annulite.service.RingPollingService
 import com.annulite.settings.StepSourcePrefs
 import com.annulite.strava.StravaAuth
 import com.annulite.strava.StravaTokenStore
@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
         val granted = results.values.all { it }
         if (granted) {
             // Permissions granted — services can start
-            CoachNotifications.schedule(this)
+            RingPollingService.start(this)
         }
     }
 
@@ -52,15 +52,13 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            CoachNotifications.schedule(this)
+            RingPollingService.start(this)
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-
-        CoachNotifications.createChannel(this)
         com.annulite.notifications.BatteryNotifications.createChannel(this)
         requestAllPermissions()
 
@@ -78,7 +76,7 @@ class MainActivity : ComponentActivity() {
         requestAllPermissions()
         refreshPhoneSteps()
         if (hasAllBlePermissions() && hasNotificationPermission()) {
-            CoachNotifications.schedule(this)
+            RingPollingService.start(this)
         }
         // Health Connect Phase 6: detect out-of-band grant/revocation on every foreground return
         // and reset the affected export watermarks (auto on grow; a full revocation is surfaced on
@@ -186,8 +184,8 @@ class MainActivity : ComponentActivity() {
                 blePermissionLauncher.launch(missing.toTypedArray())
             }
         } else {
-            // All granted — schedule notifications
-            CoachNotifications.schedule(this)
+            // All granted — start the polling sync service
+            RingPollingService.start(this)
         }
     }
 

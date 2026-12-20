@@ -51,29 +51,8 @@ object CoachNotifications {
      * gated on BOTH the coach master toggle and the check-in opt-in (iOS #49).
      */
     fun schedule(context: Context) {
-        val keyStore = ApiKeyStore(context)
-        if (!keyStore.coachEnabled || !keyStore.notificationsEnabled) {
-            // Also clears work a previous build may have left enqueued despite the opt-out.
-            cancel(context)
-            return
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return
-
-        val request = PeriodicWorkRequestBuilder<CoachNotificationWorker>(24, TimeUnit.HOURS)
-            .setConstraints(
-                Constraints.Builder()
-                    .setRequiresBatteryNotLow(true)
-                    .build()
-            )
-            .build()
-
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            DAILY_WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
-            request,
-        )
+        // AI coach check-ins disabled — the app now uses a polling sync service instead.
+        cancel(context)
     }
 
     fun cancel(context: Context) {
@@ -87,38 +66,11 @@ object CoachNotifications {
      * the next periodic run also covers the case where this doesn't land.
      */
     fun scheduleSleepRetry(context: Context) {
-        val request = OneTimeWorkRequestBuilder<CoachNotificationWorker>()
-            .setInitialDelay(45, TimeUnit.MINUTES)
-            .setConstraints(
-                Constraints.Builder()
-                    .setRequiresBatteryNotLow(true)
-                    .build()
-            )
-            .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            SLEEP_RETRY_WORK_NAME,
-            ExistingWorkPolicy.REPLACE,
-            request,
-        )
+        // AI coach check-ins disabled.
     }
 
-    /** Show an immediate check-in notification. */
-    fun showNow(context: Context, title: String, body: String) {
-        val intent = Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-        val pending = PendingIntent.getActivity(context, 0, intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setAutoCancel(true)
-            .setContentIntent(pending)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .build()
-
-        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
-    }
+    /** Show an immediate check-in notification. Disabled. */
+    fun showNow(context: Context, title: String, body: String) {}
 }
 
 /**

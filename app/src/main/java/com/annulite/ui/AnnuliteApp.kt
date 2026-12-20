@@ -328,7 +328,6 @@ fun AnnuliteApp() {
             Tab("vitals", L10n.get(R.string.vitals_title), Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder),
             Tab("activity", L10n.get(R.string.tab_activity), Icons.Filled.MonitorHeart, Icons.Outlined.MonitorHeart),
             Tab("sleep", L10n.get(R.string.metric_sleep), Icons.Filled.Bedtime, Icons.Outlined.Bedtime),
-            Tab("coach", L10n.get(R.string.tab_coach), Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
         )
 
         // ── Self-update: release-only. Checked on every return to foreground (ON_START also
