@@ -1,0 +1,167 @@
+name: Play Store Release
+
+# Build a signed AAB and upload it to the Google Play Store.
+# Mirrors the eazy-phone Play Store workflow.
+#
+# Required repository secrets:
+#   ANDROID_KEYSTORE_BASE64     base64-encoded upload keystore (JKS)
+#   KEYSTORE_PASSWORD           keystore password
+#   KEY_PASSWORD                key password
+#   KEY_ALIAS                   key alias
+#   GOOGLE_PLAY_DEVELOPER_API_KEY  service-account JSON with androidpublisher scope
+#
+# The workflow auto-bumps versionCode to one higher than the greatest versionCode
+# already on Play, so pushing to main repeatedly is safe.
+#
+# Default track is internal; change to alpha/beta/production once the app has
+# been through Play Console review.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Play Store track (internal/alpha/beta/production)'
+        required: true
+        default: 'internal'
+        type: string
+      version_name:
+        description: 'Override versionName (leave blank to use app/build.gradle.kts default)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  play-release:
+    name: Build AAB and upload to Play Store
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      GOOGLE_PLAY_DEVELOPER_API_KEY: ${{ secrets.GOOGLE_PLAY_DEVELOPER_API_KEY }}
+      PACKAGE_NAME: com.annulite
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Validate required secrets
+        run: |
+          for s in ANDROID_KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD GOOGLE_PLAY_DEVELOPER_API_KEY; do
+            if [ -z "${!s}" ]; then
+              echo "::error::Repo secret $s is not set."
+              exit 1
+            fi
+          done
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Prepare Android keystore
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "${{ github.workspace }}/app/upload-keystore.jks"
+          keytool -list -keystore "${{ github.workspace }}/app/upload-keystore.jks" \
+            -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
+          echo "KEYSTORE_PATH=${{ github.workspace }}/app/upload-keystore.jks" >> "$GITHUB_ENV"
+
+      - name: Bump version code
+        id: version
+        run: |
+          python3 -m pip install --quiet google-api-python-client google-auth 2>/dev/null || true
+          python3 << 'PYEOF'
+          import json, os, pathlib, re
+
+          build_file = pathlib.Path('app/build.gradle.kts')
+          text = build_file.read_text()
+
+          name_match = re.search(r'versionName\s*=\s*\(project\.findProperty\("appVersionName"\).*?:\s*"([^"]+)"', text)
+          code_match = re.search(r'versionCode\s*=\s*\(project\.findProperty\("appVersionCode"\).*?:\?:\s*(\d+)', text)
+
+          base_name = name_match.group(1) if name_match else '2.7.0'
+          base_code = int(code_match.group(1)) if code_match else 40
+
+          override_name = os.environ.get('INPUT_VERSION_NAME', '').strip()
+          if override_name:
+              base_name = override_name
+
+          play_max = 0
+          try:
+              from google.oauth2 import service_account
+              from googleapiclient.discovery import build
+              creds = service_account.Credentials.from_service_account_info(
+                  json.loads(os.environ['GOOGLE_PLAY_DEVELOPER_API_KEY']),
+                  scopes=['https://www.googleapis.com/auth/androidpublisher'])
+              svc = build('androidpublisher', 'v3', credentials=creds, cache_discovery=False)
+              edit = svc.edits().insert(body={}, packageName=os.environ['PACKAGE_NAME']).execute()
+              try:
+                  bundles = svc.edits().bundles().list(
+                      packageName=os.environ['PACKAGE_NAME'], editId=edit['id']).execute()
+                  play_max = max([b['versionCode'] for b in bundles.get('bundles', [])] or [0])
+              finally:
+                  svc.edits().delete(packageName=os.environ['PACKAGE_NAME'], editId=edit['id']).execute()
+          except Exception as e:
+              print(f'Play version query failed ({e}); falling back to local versionCode')
+
+          new_code = max(base_code, play_max) + 1
+          print(f'local_code={base_code} play_max={play_max} -> new versionCode {new_code}')
+
+          env_file = os.environ['GITHUB_ENV']
+          with open(env_file, 'a', encoding='utf-8') as f:
+              f.write(f'VERSION_NAME={base_name}\n')
+              f.write(f'VERSION_CODE={new_code}\n')
+          PYEOF
+
+      - name: Build release app bundle
+        env:
+          RELEASE_STORE_FILE: ${{ env.KEYSTORE_PATH }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          ./gradlew --no-daemon \
+            -PappVersionName="${{ env.VERSION_NAME }}" \
+            -PappVersionCode="${{ env.VERSION_CODE }}" \
+            :app:bundleRelease
+
+      - name: Write Play Store whatsnew file
+        run: |
+          mkdir -p play-whatsnew/en-US
+          git fetch --tags --force
+          LAST_TAG="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+          if [ -n "$LAST_TAG" ]; then
+            COMMITS="$(git log "$LAST_TAG..HEAD" --pretty=format:'- %s' || true)"
+          else
+            COMMITS="$(git log --since=30.days --pretty=format:'- %s' || true)"
+          fi
+          if [ -z "$COMMITS" ]; then
+            COMMITS="Bug fixes and improvements."
+          fi
+          echo "$COMMITS" > play-whatsnew/en-US/default.txt
+
+      - name: Upload to Play Store
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_DEVELOPER_API_KEY }}
+          packageName: ${{ env.PACKAGE_NAME }}
+          releaseFiles: app/build/outputs/bundle/release/app-release.aab
+          track: ${{ inputs.track || 'internal' }}
+          status: completed
+          whatsNewDirectory: play-whatsnew
+          releaseName: v${{ env.VERSION_NAME }}+${{ env.VERSION_CODE }}
