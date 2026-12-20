@@ -285,7 +285,6 @@ private fun WelcomeStep(getStarted: () -> Unit, exploreWithoutRing: () -> Unit) 
     val features = listOf(
         WelcomeFeature(Icons.Filled.Paid, stringResource(R.string.welcome_no_sub), stringResource(R.string.welcome_no_sub_desc), PulseColors.success),
         WelcomeFeature(Icons.Filled.Lock, stringResource(R.string.welcome_privacy), stringResource(R.string.welcome_privacy_desc), PulseColors.info),
-        WelcomeFeature(Icons.Filled.AutoAwesome, stringResource(R.string.welcome_coach), stringResource(R.string.welcome_coach_desc), PulseColors.accent),
         WelcomeFeature(Icons.Filled.MonitorHeart, stringResource(R.string.welcome_vitals), stringResource(R.string.welcome_vitals_desc), PulseColors.heartRate),
         WelcomeFeature(Icons.Filled.Bedtime, stringResource(R.string.welcome_sleep), stringResource(R.string.welcome_sleep_desc), PulseColors.sleep),
         WelcomeFeature(Icons.Filled.DirectionsRun, stringResource(R.string.welcome_activity), stringResource(R.string.welcome_activity_desc), PulseColors.steps),

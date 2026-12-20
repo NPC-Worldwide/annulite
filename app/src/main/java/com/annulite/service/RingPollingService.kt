@@ -59,7 +59,12 @@ class RingPollingService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
-        startForeground(NOTIFICATION_ID, buildNotification(connected = false, battery = null))
+        try {
+            startForeground(NOTIFICATION_ID, buildNotification(connected = false, battery = null))
+        } catch (e: SecurityException) {
+            android.util.Log.e("RingPollingService", "startForeground failed due to missing permissions", e)
+            stopSelf()
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -182,11 +187,21 @@ class RingPollingService : Service() {
         private const val SYNC_INTERVAL_MS = 60_000L
 
         fun start(context: Context) {
-            val intent = Intent(context, RingPollingService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val hasConnect = androidx.core.content.ContextCompat.checkSelfPermission(
+                    context, android.Manifest.permission.BLUETOOTH_CONNECT
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                if (!hasConnect) return
+            }
+            try {
+                val intent = Intent(context, RingPollingService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("RingPollingService", "Failed to start service", e)
             }
         }
 

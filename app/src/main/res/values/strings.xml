@@ -347,7 +347,7 @@
     </plurals>
     <string name="settings_about">About</string>
     <string name="about_version">Version</string>
-    <string name="about_description">An LLM-native health app that turns a cheap Bluetooth smart ring into a real, conversational health tracker. It talks to the ring directly over Bluetooth — no vendor cloud, no account — and layers an AI coach on top of your own data.</string>
+    <string name="about_description">A private health app that connects directly to Bluetooth smart rings over BLE — no vendor cloud, no account — with continuous polling sync and battery alerts.</string>
     <string name="about_source">Source on GitHub</string>
     <string name="about_license">License</string>
     <string name="about_license_body">Open-source health tracker. Ported from iOS.\nCC BY 4.0 · Free to share and adapt, including commercially, with appropriate credit.</string>

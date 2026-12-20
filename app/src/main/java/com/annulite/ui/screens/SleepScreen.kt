@@ -200,14 +200,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayItems(
     }
 
     item {
-        val summary = state.daySummary
         val fallback = state.coach
-        CoachMessageCard(
-            headline = summary?.title ?: fallback?.headline ?: stringResource(R.string.sleep_insights),
-            body = summary?.body ?: fallback?.body ?: "",
-            chips = summary?.let { parseChipsJson(it.chipsJSON) } ?: fallback?.chips ?: emptyList(),
-            onTap = { navController?.navigate("coach") },
-        )
+        if (fallback != null) {
+            CoachMessageCard(
+                headline = fallback.headline,
+                body = fallback.body,
+                chips = fallback.chips,
+            )
+        }
     }
 }
 
@@ -395,14 +395,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.aggregateItems(
         )
     }
     item {
-        val summary = state.rangeSummary
         val fallback = state.aggregateCoach
-        CoachMessageCard(
-            headline = summary?.title ?: fallback?.headline ?: stringResource(R.string.sleep_insights),
-            body = summary?.body ?: fallback?.body ?: "",
-            chips = summary?.let { parseChipsJson(it.chipsJSON) } ?: fallback?.chips ?: emptyList(),
-            onTap = { navController?.navigate("coach") },
-        )
+        if (fallback != null) {
+            CoachMessageCard(
+                headline = fallback.headline,
+                body = fallback.body,
+                chips = fallback.chips,
+            )
+        }
     }
 }
 

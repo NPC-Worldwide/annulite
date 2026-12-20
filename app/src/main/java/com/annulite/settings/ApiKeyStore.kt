@@ -35,8 +35,8 @@ class ApiKeyStore(context: Context) {
         set(value) { prefs.edit().putString(KEY_MODEL, value).apply() }
 
     var coachEnabled: Boolean
-        get() = prefs.getBoolean(KEY_COACH_ENABLED, true)
-        set(value) { prefs.edit().putBoolean(KEY_COACH_ENABLED, value).apply() }
+        get() = false
+        set(value) { /* disabled */ }
 
     var webSearchEnabled: Boolean
         get() = prefs.getBoolean(KEY_WEB_SEARCH, false)

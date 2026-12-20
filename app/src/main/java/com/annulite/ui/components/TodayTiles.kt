@@ -474,7 +474,7 @@ fun CoachMessageCard(
                     .background(PulseColors.accent),
             )
             Text(
-                "COACH",
+                "INSIGHT",
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Medium,
                 letterSpacing = 1.8.sp,

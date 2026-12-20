@@ -166,26 +166,9 @@ fun TodayScreen(
                 )
             }
 
-            // Top insight card. When the coach is on it owns this slot (tap → chat);
-            // otherwise the deterministic hero fills it. Only ever one card here, so the coach
-            // summary and the hero can't render the same content twice on one screen (iOS #42).
+            // Top insight card. Deterministic hero fills this slot.
             item {
-                val summary = state.coachSummary
-                when {
-                    coachEnabled && summary != null -> CoachMessageCard(
-                        headline = summary.title,
-                        body = summary.body,
-                        chips = parseChips(summary.chipsJSON),
-                        onTap = { navController?.navigate("coach") },
-                    )
-                    coachEnabled -> CoachMessageCard(
-                        headline = stringResource(R.string.today_recap_title),
-                        body = stringResource(R.string.today_recap_body),
-                        chips = emptyList(),
-                        onTap = { navController?.navigate("coach") },
-                    )
-                    else -> HeroInsightCard(hero.title, hero.summary, hero.chips)
-                }
+                HeroInsightCard(hero.title, hero.summary, hero.chips)
             }
 
             item {
