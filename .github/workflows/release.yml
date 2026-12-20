@@ -63,7 +63,7 @@ jobs:
           # "Tag number over 30 is not supported" keystore parse failure.
           for s in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             if [ -z "${!s}" ]; then
-              echo "::error::Repo secret RELEASE_$s is not set — configure the four RELEASE_* signing secrets before tagging a release."
+              echo "::error::Repo secret RELEASE_$s is not set — configure the four ANDROID_KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD signing secrets before tagging a release."
               exit 1
             fi
           done
